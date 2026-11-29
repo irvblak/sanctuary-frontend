@@ -919,7 +919,7 @@
     </div>
   </div>
 
-  <script src="yds-detached-tools.js?v=TOOL_BLOCKS_20261128"></script>
+  <script src="yds-detached-tools.js?v=TOP_CANVAS_20261129"></script>
   <script src="yds-work-size.js?v=UNLIMITED_IMAGES_20261019"></script>
   <script src="canvas-view-size.js?v=FIT120_20261128" defer></script>
   <script>
@@ -3787,6 +3787,23 @@ groups.forEach((g,i)=>{
 });
 d.getElementById('resetPalettes').onclick=reset;
 })();</script>
+<style>@media screen and (min-width:761px){
+body.canvas-active{height:100dvh!important;display:flex!important;flex-direction:column!important}
+body.canvas-active > main.page{flex:1 1 0!important;height:0!important;min-height:0!important;padding-top:0!important}
+body.canvas-active > .sanctuary-site-navigation-bottom{display:none!important}
+body.canvas-active .canvas-main-panel{padding-top:0!important}
+body.canvas-active .canvas-shell{margin-top:0!important}
+body.canvas-active .canvas-stage{padding:0!important;align-items:flex-start!important}
+body.canvas-active .canvas-pages{align-items:flex-start!important}
+body.canvas-active .canvas-compact-head{position:static!important;height:auto!important;min-height:0!important;display:block!important;pointer-events:auto!important;margin:0 0 6px!important}
+body.canvas-active .canvas-compact-head h2{position:static!important;width:auto!important;white-space:normal!important}
+body.canvas-active .canvas-head-actions{display:flex!important;flex-wrap:wrap!important}
+body.canvas-active .canvas-side-left{margin-top:0!important;height:100%!important}
+body.canvas-active .canvas-side-left .sanctuary-site-navigation{width:100%!important;margin:0 0 6px!important;gap:3px!important}
+body.canvas-active .canvas-side-left .sanctuary-site-navigation a{font-size:12px;padding:5px 7px}
+body.canvas-active .canvas-pages.landscape-enlarged{overflow:auto!important;justify-content:safe center!important}
+body.canvas-active .canvas-page.landscape{max-width:none!important;max-height:none!important;flex-shrink:0!important}
+}</style><script>(function(){const left=document.querySelector('.canvas-side-left'),head=document.querySelector('.canvas-compact-head');if(!left||!head)return;left.prepend(head);function moveNav(){const nav=document.querySelector('body > .sanctuary-site-navigation-top');if(nav)left.prepend(nav);}moveNav();new MutationObserver(moveNav).observe(document.body,{childList:true});})();</script>
 </body>
 </html>
 

@@ -387,9 +387,10 @@
     .landscape-view-controls label{display:flex;justify-content:space-between;gap:.5rem;}
     .landscape-view-controls input[type="range"]{width:100%;margin:.2rem 0;cursor:pointer;}
     @media screen{
+      body.canvas-active .canvas-pages.landscape-enlarged{overflow:auto;justify-content:safe center;align-items:safe center;}
       body.canvas-active .canvas-page.landscape{
         width:var(--landscape-view-width,860px);height:var(--landscape-view-height,608.0808px);
-        transform:scale(var(--landscape-view-scale,1));transform-origin:center;
+        zoom:var(--landscape-view-scale,1);transform:none;flex:none;
       }
     }
 
@@ -683,7 +684,7 @@
 
           <div class="toolbar-row landscape-view-controls" id="landscapeViewControls" hidden>
             <label for="landscapeViewSize">Landscape view <output id="landscapeViewValue" for="landscapeViewSize">100%</output></label>
-            <input id="landscapeViewSize" type="range" min="40" max="100" step="5" value="100" aria-label="Landscape view size">
+            <input id="landscapeViewSize" type="range" min="40" max="120" step="5" value="100" aria-label="Landscape view size">
             <button id="fitLandscapeViewBtn" type="button">Fit area</button>
           </div>
 
@@ -913,19 +914,19 @@
         <button id="toolsThisScreenBtn" type="button">Keep tools beside canvas</button>
         <button id="toolsSecondScreenBtn" class="secondary" type="button">Move all controls to a separate window</button></div>
       </div>
-      <div class="tools-file-actions"><button id="fullscreenFromToolsBtn" type="button">Full screen canvas</button><button type="button" data-canvas-file-action="save-work">Save editable copy to computer</button><button type="button" data-canvas-file-action="open-work">Open editable copy from computer</button><button type="button" data-canvas-file-action="save-view">Save viewable copy to computer</button><button type="button" data-canvas-file-action="print">Print artwork</button></div>
+      <div class="tools-file-actions"><button id="fullscreenFromToolsBtn" type="button">Full screen canvas</button><button type="button" data-canvas-file-action="save-work">Save editable copy to computer</button><button type="button" data-canvas-file-action="open-work">Open editable copy from computer</button><button type="button" data-canvas-file-action="save-view">Save viewable copy to computer</button><button type="button" data-canvas-file-action="print">Print artwork (A4)</button><button type="button" data-canvas-file-action="professional">Save for professional printing</button></div>
       <button id="toolsChoiceCancelBtn" class="tools-choice-cancel" type="button">Cancel</button>
     </div>
   </div>
 
-  <script src="yds-detached-tools.js?v=CANVAS_ONLY_20261017"></script>
+  <script src="yds-detached-tools.js?v=TOP_CANVAS_20261129"></script>
   <script src="yds-work-size.js?v=UNLIMITED_IMAGES_20261019"></script>
-  <script src="canvas-view-size.js?v=LANDSCAPE_VIEW_20261029" defer></script>
+  <script src="canvas-view-size.js?v=FIT120_20261128" defer></script>
   <script>
   (function(){
     "use strict";
     const toolDock=window.SanctuaryYdsToolDock.create({
-      beforeDetach:()=>captureCurrentTextSelection(),
+      beforeDetach:()=>{captureCurrentTextSelection();window.resetStudioToolBlocks?.();},
       onLayout:()=>{containCurrentPage();positionFloatingTextToolbar();},
       onAction:action=>runCanvasFileAction(action)
     });
@@ -933,7 +934,7 @@
     const alert=message=>toolDock.alert(message);
     const confirm=message=>toolDock.confirm(message);
 
-    const PAGE_PARAMS=new URLSearchParams("fun=create&mode=artist");
+    const PAGE_PARAMS=new URLSearchParams(location.search);
     const EDIT_PUBLICATION_ID=PAGE_PARAMS.get("publication_id")||"";
     let MANAGED_PUBLICATION_CANVAS=null;
 
@@ -954,14 +955,14 @@
     }
     const CACHED_VAULT_STATE_PROMISE=loadCachedVaultState(PAGE_PARAMS.get("vault")||"");
     const FUN_MODE=["write","create"].includes((PAGE_PARAMS.get("fun")||"").toLowerCase()) ? (PAGE_PARAMS.get("fun")||"").toLowerCase() : "";
-    const IS_FUN_MODE=Boolean(FUN_MODE);
+    const IS_FUN_MODE=true;
     const IS_VAULT_OPEN=Boolean(PAGE_PARAMS.get("vault"));
     const IS_EDITOR_REVIEW=Boolean(PAGE_PARAMS.get("review"));
 
     let PENDING_VAULT_OPEN=null;
     let PENDING_VAULT_PROJECT=null;
     try{
-      PENDING_VAULT_OPEN=null;
+      PENDING_VAULT_OPEN=JSON.parse(sessionStorage.getItem("sanctuaryVaultOpenWork")||"null");
       PENDING_VAULT_PROJECT=PENDING_VAULT_OPEN?.project||null;
     }catch(_){}
 
@@ -1062,7 +1063,6 @@
     window.SanctuaryYdsWorkSize.watch(creativePages,document.getElementById("artworkSize"));
     const pageTabs=document.getElementById("pageTabs");
     const formatToolbar=document.getElementById("formatToolbar");
-    window.document.body.appendChild(formatToolbar);
     const imageToolbar=document.getElementById("imageToolbar");
     const drawingToolbar=document.getElementById("drawingToolbar");
     const objectToolbar=document.getElementById("objectToolbar");
@@ -2469,7 +2469,28 @@ body{margin:0;padding:24px;background:#e7eef2;color:#173042;font-family:system-u
 <body>
 <div class="viewer-note">View-only copy saved from Sanctuary Club — Your Organiser.</div>
 ${pageClones}
-</body></html>`;
+</body>
+</html>`;
+    }
+
+    function professionalPrint(){
+      const host=window.document;
+      const dialog=host.createElement("dialog");
+      dialog.style.cssText="max-width:460px;width:90%;padding:22px;border:1px solid #9eb9c4;border-radius:12px;color:#173042";
+      dialog.innerHTML='<form method="dialog"><h2>Professional printing</h2><p>Choose the finished size. Artwork keeps its proportions; different shapes have blank margins, not distortion.</p><label>Print size <select id="proSize"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option><option>Custom</option></select></label><p><label>Width (mm) <input id="proW" type="number" min="50" max="2000" required></label> <label>Height (mm) <input id="proH" type="number" min="50" max="2000" required></label></p><p><label>Blank wrap allowance per edge (mm) <input id="proWrap" type="number" min="0" max="100" value="0" required></label></p><p>Choose Save as PDF in the print dialogue, with margins set to None, scale 100%, and background graphics enabled. Check the printer’s required size and wrap specification.</p><p id="proQuality" role="status"></p><button value="cancel" formnovalidate>Cancel</button> <button value="print">Open print preview</button></form>';
+      host.body.append(dialog);
+      const q=id=>dialog.querySelector("#"+id),sizes={A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],A0:[841,1189]};
+      const landscape=orientationSelect.value==="landscape";
+      function dimensions(){const pair=sizes[q("proSize").value];if(pair){q("proW").value=pair[landscape?1:0];q("proH").value=pair[landscape?0:1];}quality();}
+      function quality(){const w=Number(q("proW").value),h=Number(q("proH").value);let low=0;for(const p of pages())for(const item of p.querySelectorAll('.canvas-item[data-kind="image"],.canvas-item[data-kind="drawing"]')){const im=item.querySelector("img,canvas");if(!im)continue;const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;const bw=parseFloat(item.style.width)/100*w,bh=parseFloat(item.style.height)/100*h;if(iw&&ih&&bw&&bh&&Math.min(iw/(bw/25.4),ih/(bh/25.4))<150)low++;}q("proQuality").textContent=low?low+" image or drawing(s) may be below 150 pixels per inch at this size. Check quality with your printer.":"Check image resolution with your printer; enlargement cannot add detail.";}
+      q("proSize").onchange=dimensions;for(const id of ["proW","proH"])q(id).oninput=()=>{q("proSize").value="Custom";quality();};dimensions();
+      dialog.addEventListener("close",()=>{if(dialog.returnValue!=="print"){dialog.remove();return;}const w=Number(q("proW").value),h=Number(q("proH").value),wrap=Number(q("proWrap").value);dialog.remove();if(!(w>=50&&w<=2000&&h>=50&&h<=2000&&wrap>=0&&wrap<=100))return;
+      finishDrawingEdit();selectItem(null);
+      const baseW=landscape?297:210,baseH=landscape?210:297,scale=Math.min(w/baseW,h/baseH);
+      const css='@page{size '+(w+2*wrap)+'mm '+(h+2*wrap)+'mm;margin:0}@media print{html,body{margin:0!important;padding:0!important;background:white!important}.canvas-page{width:'+baseW+'mm!important;height:'+baseH+'mm!important;zoom:'+scale+';margin:'+((h+2*wrap-baseH*scale)/2/scale)+'mm auto 0!important;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}.canvas-page:last-child{break-after:auto}}';
+      const html=standaloneViewHtml().replace("</head>","<style>"+css+"</style></head>");
+      const preview=window.open("","_blank");if(!preview){alert("Allow pop-ups to open the professional print preview.");return;}preview.document.open();preview.document.write(html);preview.document.close();preview.addEventListener("load",()=>preview.print(),{once:true});});
+      dialog.showModal();
     }
 
     function saveCanvasViewCopy(){
@@ -2518,7 +2539,7 @@ function activeSchPublishingToken(){
 
 function noticeAdminToken(){ return window.SanctuaryContentAccess?.token() || ""; }
 
-function getAuthToken(){ return "";
+function getAuthToken(){return "";
 
   return (
     (PAGE_PARAMS.get("admin") === "1" ? noticeAdminToken() : "") ||
@@ -2542,7 +2563,7 @@ function isDatedWorkflow(){
   );
 }
 
-function publishingAllowed(){
+function publishingAllowed(){return false;
   if(EDIT_PUBLICATION_ID)return Boolean(window.SanctuaryContentAccess?.token());
   if(IS_FUN_MODE) return false;
   if(isDatedWorkflow()) return Boolean(readEventHandoff());
@@ -3285,7 +3306,7 @@ function configurePublishingButton(){
       sessionStorage.setItem(TOOLS_RETURN_KEY,window.location.href);
       sessionStorage.removeItem(TOOLS_ACTION_KEY);
     }
-    document.getElementById("canvasToolsBtn").addEventListener("click",()=>{window.resetExperimentalPalettes?.();toolDock.open();});
+    document.getElementById("canvasToolsBtn").addEventListener("click",()=>toolDock.open());
     document.getElementById("studioGuideBtn").addEventListener("click",openPrintableGuide);
     document.getElementById("myVaultBtn").addEventListener("click",()=>{const allowed=Boolean(getAuthToken())&&!IS_EDITOR_REVIEW&&!EDIT_PUBLICATION_ID;document.getElementById("saveVaultOption").hidden=!allowed;document.getElementById("recoverVaultOption").hidden=!allowed;toolsChoice.hidden=false;});
     document.getElementById("recoverVaultOption").addEventListener("click",()=>{if(confirm("Open My Vault? Save any unfinished changes first."))window.location.href="my-vault.html";});
@@ -3299,6 +3320,7 @@ function configurePublishingButton(){
     function runCanvasFileAction(action){
       if(IS_EDITOR_REVIEW&&action==="open-work"){alert("This review copy is locked. Return to the review desk to choose another work.");return;}
       toolsChoice.hidden=true;
+      if(action==="professional"){professionalPrint();return;}
       const ids={"save-work":"exportCanvasBtn","open-work":"importCanvasBtn","save-view":"savePdfBtn",print:"printCanvasBtn"};
       if(ids[action])document.getElementById(ids[action])?.click();
     }
@@ -3583,7 +3605,7 @@ document
         backTopBtn.href="library.html";
         backTopBtn.textContent="Library";
         document.getElementById("backFromCanvasBtn").textContent="← Library";
-        openCreativeWorkspace(true,"Experimental Studio — local work only");
+        openCreativeWorkspace(true,FUN_MODE==="write"?"Just for fun — Write Something":"Just for fun — Create Something");
         if(FUN_MODE==="write"){
           makeCanvasItem("text","Start writing here…","",{left:"8%",top:"10%",width:"84%",height:"78%"});
           undoStack=[];redoStack=[];updateUndoRedo();selectItem(null);
@@ -3660,7 +3682,7 @@ if(!(PAGE_PARAMS.get("admin")==="1" && noticeAdminToken())&&!schEventHandoff&&(!
     
     // A normal Studio opening starts a new Vault item.
     // Existing Vault work and Editor/Curator review retain their own work reference.
-    if(false){
+    if(!IS_VAULT_OPEN && !IS_EDITOR_REVIEW){
       sessionStorage.removeItem("sanctuaryCurrentVaultWorkId");
     }
 
@@ -3706,7 +3728,7 @@ if(!(PAGE_PARAMS.get("admin")==="1" && noticeAdminToken())&&!schEventHandoff&&(!
     // Returning from Tools: restore the exact work that was on screen,
     // then perform any requested action on that same work.
     try{
-      const toolsState=null;
+      const toolsState=sessionStorage.getItem(TOOLS_STATE_KEY);
       const toolsReturn=sessionStorage.getItem(TOOLS_RETURN_KEY);
       const returningFromTools=toolsState && toolsReturn && toolsReturn===window.location.href;
       if(returningFromTools){
@@ -3743,35 +3765,38 @@ const format=d.getElementById('formatToolbar');d.body.append(format);
 const groups=[...left.querySelectorAll(':scope > .toolbar-row'),...right.querySelectorAll(':scope > .toolbar-row')];
 const names={'Orientation':'Page size and orientation','Your work':'Name your work','Pages':'Add, copy or arrange pages','Page numbers':'Number your pages','Page background':'Set page background and gradient','Add':'Add text, images or drawings','Illustration':'Fit or replace an illustration','Draw / Paint':'Draw, paint and create shapes','Text background':'Fill or shade a text box','Selection':'Move, layer, copy or delete objects'};
 
-function dock(g){const p=floating.get(g);if(!p)return;p.marker.replaceWith(g);p.box.remove();floating.delete(g);}
+function dock(g){const p=floating.get(g);if(!p)return;p.marker.replaceWith(g);p.box.remove();floating.delete(g);p.details.hidden=g.hidden;}
 function reset(){for(const g of [...floating.keys()])dock(g);for(const el of d.querySelectorAll('.exp-group'))el.open=el.querySelector('#orientationSelect')!==null;}
-window.resetExperimentalPalettes=reset;
+window.resetStudioToolBlocks=reset;
 groups.forEach((g,i)=>{
  const raw=g.querySelector('.toolbar-label')?.textContent.trim()||'';
  const label=names[raw]||'Adjust landscape viewing size';
  const creative=g.parentElement===right;
  const details=d.createElement('details');details.className='exp-group';
  const summary=d.createElement('summary');summary.textContent=label;details.append(summary);g.before(details);details.append(g);if(raw==='Orientation')details.open=true;
- const sync=()=>{details.hidden=g.hidden&&!floating.has(g);if(!g.hidden&&(g.id==='drawingToolbar'||g.id==='imageToolbar'))details.open=true;};
+ const sync=()=>{details.hidden=g.hidden&&!floating.has(g);const p=floating.get(g);if(p)p.box.hidden=g.hidden;if(!g.hidden&&(g.id==='drawingToolbar'||g.id==='imageToolbar'))details.open=true;};
  new MutationObserver(sync).observe(g,{attributes:true,attributeFilter:['hidden']});sync();
  if(!creative)return;
- const b=d.createElement('button');b.type='button';b.textContent='Float this tool';g.prepend(b);
- b.onclick=()=>{if(floating.has(g)){dock(g);return;}if(g.ownerDocument!==d)return;
- const marker=d.createComment('palette home');g.before(marker);const box=d.createElement('div');box.className='exp-palette';box.style.left=Math.max(8,Math.min(innerWidth-280,80+i*28))+'px';box.style.top=Math.max(8,Math.min(innerHeight-150,90+i*22))+'px';
+ const b=d.createElement('button');b.type='button';b.textContent='Float on canvas';g.prepend(b);
+ b.onclick=()=>{if(floating.has(g)){dock(g);return;}
+ const marker=g.ownerDocument.createComment('tool block home');g.before(marker);const box=d.createElement('div');box.className='exp-palette';box.style.left=Math.max(8,Math.min(innerWidth-280,80+i*28))+'px';box.style.top=Math.max(8,Math.min(innerHeight-150,90+i*22))+'px';
  const h=d.createElement('div');h.className='exp-handle';const title=d.createElement('strong');title.textContent=label;h.append(title);
- const collapse=d.createElement('button');collapse.textContent='−';collapse.type='button';collapse.onclick=()=>{box.classList.toggle('exp-collapsed');collapse.textContent=box.classList.contains('exp-collapsed')?'+':'−';};const back=d.createElement('button');back.type='button';back.textContent='Dock';back.onclick=()=>dock(g);h.append(collapse,back);box.append(h,g);d.body.append(box);floating.set(g,{marker,box});
+ const collapse=d.createElement('button');collapse.textContent='−';collapse.type='button';collapse.onclick=()=>{box.classList.toggle('exp-collapsed');collapse.textContent=box.classList.contains('exp-collapsed')?'+':'−';};const back=d.createElement('button');back.type='button';back.textContent='Dock';back.onclick=()=>dock(g);h.append(collapse,back);box.append(h,g);d.body.append(box);floating.set(g,{marker,box,details});
  h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=box.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;h.setPointerCapture(e.pointerId);h.onpointermove=m=>{box.style.left=Math.max(0,Math.min(innerWidth-80,m.clientX-x))+'px';box.style.top=Math.max(0,Math.min(innerHeight-35,m.clientY-y))+'px';};h.onpointerup=h.onpointercancel=()=>{h.onpointermove=null;};});
  };
 });
 d.getElementById('resetPalettes').onclick=reset;
 })();</script>
-</body>
-</html>
-
-
-
-
-
-
-
-
+<style>@media screen and (min-width:761px){
+body.canvas-active{height:100dvh!important;display:flex!important;flex-direction:column!important}
+body.canvas-active > main.page{flex:1 1 0!important;height:0!important;min-height:0!important;padding-top:0!important}
+body.canvas-active > .sanctuary-site-navigation-bottom{display:none!important}
+body.canvas-active .canvas-shell{margin-top:0!important}
+body.canvas-active .canvas-stage{padding:0!important;align-items:flex-start!important}
+body.canvas-active .canvas-pages{align-items:flex-start!important}
+body.canvas-active .canvas-side-right .sanctuary-site-navigation{width:100%!important;margin:8px 0 0!important;gap:3px!important}
+body.canvas-active .canvas-side-right .sanctuary-site-navigation a{font-size:12px;padding:5px 7px}
+body.canvas-active .canvas-pages.landscape-enlarged{overflow:auto!important;justify-content:safe center!important}
+body.canvas-active .canvas-page.landscape{max-width:none!important;max-height:none!important;flex-shrink:0!important}
+}</style><script>(function(){const right=document.querySelector('.canvas-side-right');if(!right)return;function moveNav(){const nav=document.querySelector('body > .sanctuary-site-navigation-top');if(nav)right.append(nav);}moveNav();new MutationObserver(moveNav).observe(document.body,{childList:true});})();</script>
+</body></html>

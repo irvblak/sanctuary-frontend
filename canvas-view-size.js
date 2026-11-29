@@ -15,15 +15,16 @@
       scheduled = false;
       const landscape = orientation.value === "landscape";
       controls.hidden = !landscape;
-      if (!landscape) return;
-      const percentage = Math.max(40, Math.min(100, Number(slider.value) || 100));
+      if (!landscape) {pages.classList.remove('landscape-enlarged');return;}
+      const percentage = Math.max(40, Math.min(120, Number(slider.value) || 100));
       slider.value = String(percentage);
       output.textContent = percentage + "%";
       const css = getComputedStyle(stage);
       const availableWidth = stage.clientWidth - parseFloat(css.paddingLeft || 0) - parseFloat(css.paddingRight || 0);
       const availableHeight = stage.clientHeight - parseFloat(css.paddingTop || 0) - parseFloat(css.paddingBottom || 0);
       if (availableWidth <= 0 || availableHeight <= 0) return;
-      const scale = Math.min(availableWidth / width, availableHeight / height) * percentage / 100;
+      const scale = Math.min((availableWidth-4) / width, (availableHeight-4) / height) * percentage / 100;
+      pages.classList.toggle('landscape-enlarged',percentage>100);
       // View settings belong to the surround, never the saved page or artwork.
       pages.style.setProperty("--landscape-view-width", width + "px");
       pages.style.setProperty("--landscape-view-height", height + "px");

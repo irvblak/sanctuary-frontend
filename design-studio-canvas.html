@@ -387,9 +387,10 @@
     .landscape-view-controls label{display:flex;justify-content:space-between;gap:.5rem;}
     .landscape-view-controls input[type="range"]{width:100%;margin:.2rem 0;cursor:pointer;}
     @media screen{
+      body.canvas-active .canvas-pages.landscape-enlarged{overflow:auto;justify-content:safe center;align-items:safe center;}
       body.canvas-active .canvas-page.landscape{
         width:var(--landscape-view-width,860px);height:var(--landscape-view-height,608.0808px);
-        transform:scale(var(--landscape-view-scale,1));transform-origin:center;
+        zoom:var(--landscape-view-scale,1);transform:none;flex:none;
       }
     }
 
@@ -683,7 +684,7 @@
 
           <div class="toolbar-row landscape-view-controls" id="landscapeViewControls" hidden>
             <label for="landscapeViewSize">Landscape view <output id="landscapeViewValue" for="landscapeViewSize">100%</output></label>
-            <input id="landscapeViewSize" type="range" min="40" max="100" step="5" value="100" aria-label="Landscape view size">
+            <input id="landscapeViewSize" type="range" min="40" max="120" step="5" value="100" aria-label="Landscape view size">
             <button id="fitLandscapeViewBtn" type="button">Fit area</button>
           </div>
 
@@ -913,14 +914,14 @@
         <button id="toolsThisScreenBtn" type="button">Keep tools beside canvas</button>
         <button id="toolsSecondScreenBtn" class="secondary" type="button">Move all controls to a separate window</button></div>
       </div>
-      <div class="tools-file-actions"><button id="fullscreenFromToolsBtn" type="button">Full screen canvas</button><button type="button" data-canvas-file-action="save-work">Save editable copy to computer</button><button type="button" data-canvas-file-action="open-work">Open editable copy from computer</button><button type="button" data-canvas-file-action="save-view">Save viewable copy to computer</button><button type="button" data-canvas-file-action="print">Print artwork</button></div>
+      <div class="tools-file-actions"><button id="fullscreenFromToolsBtn" type="button">Full screen canvas</button><button type="button" data-canvas-file-action="save-work">Save editable copy to computer</button><button type="button" data-canvas-file-action="open-work">Open editable copy from computer</button><button type="button" data-canvas-file-action="save-view">Save viewable copy to computer</button><button type="button" data-canvas-file-action="print">Print artwork (A4)</button><button type="button" data-canvas-file-action="professional">Save for professional printing</button></div>
       <button id="toolsChoiceCancelBtn" class="tools-choice-cancel" type="button">Cancel</button>
     </div>
   </div>
 
   <script src="yds-detached-tools.js?v=TOOL_BLOCKS_20261128"></script>
   <script src="yds-work-size.js?v=UNLIMITED_IMAGES_20261019"></script>
-  <script src="canvas-view-size.js?v=LANDSCAPE_VIEW_20261029" defer></script>
+  <script src="canvas-view-size.js?v=FIT120_20261128" defer></script>
   <script>
   (function(){
     "use strict";
@@ -2472,6 +2473,26 @@ ${pageClones}
 </html>`;
     }
 
+    function professionalPrint(){
+      const host=window.document;
+      const dialog=host.createElement("dialog");
+      dialog.style.cssText="max-width:460px;width:90%;padding:22px;border:1px solid #9eb9c4;border-radius:12px;color:#173042";
+      dialog.innerHTML='<form method="dialog"><h2>Professional printing</h2><p>Choose the finished size. Artwork keeps its proportions; different shapes have blank margins, not distortion.</p><label>Print size <select id="proSize"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option><option>Custom</option></select></label><p><label>Width (mm) <input id="proW" type="number" min="50" max="2000" required></label> <label>Height (mm) <input id="proH" type="number" min="50" max="2000" required></label></p><p><label>Blank wrap allowance per edge (mm) <input id="proWrap" type="number" min="0" max="100" value="0" required></label></p><p>Choose Save as PDF in the print dialogue, with margins set to None, scale 100%, and background graphics enabled. Check the printer’s required size and wrap specification.</p><p id="proQuality" role="status"></p><button value="cancel" formnovalidate>Cancel</button> <button value="print">Open print preview</button></form>';
+      host.body.append(dialog);
+      const q=id=>dialog.querySelector("#"+id),sizes={A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],A0:[841,1189]};
+      const landscape=orientationSelect.value==="landscape";
+      function dimensions(){const pair=sizes[q("proSize").value];if(pair){q("proW").value=pair[landscape?1:0];q("proH").value=pair[landscape?0:1];}quality();}
+      function quality(){const w=Number(q("proW").value),h=Number(q("proH").value);let low=0;for(const p of pages())for(const item of p.querySelectorAll('.canvas-item[data-kind="image"],.canvas-item[data-kind="drawing"]')){const im=item.querySelector("img,canvas");if(!im)continue;const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;const bw=parseFloat(item.style.width)/100*w,bh=parseFloat(item.style.height)/100*h;if(iw&&ih&&bw&&bh&&Math.min(iw/(bw/25.4),ih/(bh/25.4))<150)low++;}q("proQuality").textContent=low?low+" image or drawing(s) may be below 150 pixels per inch at this size. Check quality with your printer.":"Check image resolution with your printer; enlargement cannot add detail.";}
+      q("proSize").onchange=dimensions;for(const id of ["proW","proH"])q(id).oninput=()=>{q("proSize").value="Custom";quality();};dimensions();
+      dialog.addEventListener("close",()=>{if(dialog.returnValue!=="print"){dialog.remove();return;}const w=Number(q("proW").value),h=Number(q("proH").value),wrap=Number(q("proWrap").value);dialog.remove();if(!(w>=50&&w<=2000&&h>=50&&h<=2000&&wrap>=0&&wrap<=100))return;
+      finishDrawingEdit();selectItem(null);
+      const baseW=landscape?297:210,baseH=landscape?210:297,scale=Math.min(w/baseW,h/baseH);
+      const css='@page{size '+(w+2*wrap)+'mm '+(h+2*wrap)+'mm;margin:0}@media print{html,body{margin:0!important;padding:0!important;background:white!important}.canvas-page{width:'+baseW+'mm!important;height:'+baseH+'mm!important;zoom:'+scale+';margin:'+((h+2*wrap-baseH*scale)/2/scale)+'mm auto 0!important;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}.canvas-page:last-child{break-after:auto}}';
+      const html=standaloneViewHtml().replace("</head>","<style>"+css+"</style></head>");
+      const preview=window.open("","_blank");if(!preview){alert("Allow pop-ups to open the professional print preview.");return;}preview.document.open();preview.document.write(html);preview.document.close();preview.addEventListener("load",()=>preview.print(),{once:true});});
+      dialog.showModal();
+    }
+
     function saveCanvasViewCopy(){
       try{
         selectItem(null);
@@ -3299,6 +3320,7 @@ function configurePublishingButton(){
     function runCanvasFileAction(action){
       if(IS_EDITOR_REVIEW&&action==="open-work"){alert("This review copy is locked. Return to the review desk to choose another work.");return;}
       toolsChoice.hidden=true;
+      if(action==="professional"){professionalPrint();return;}
       const ids={"save-work":"exportCanvasBtn","open-work":"importCanvasBtn","save-view":"savePdfBtn",print:"printCanvasBtn"};
       if(ids[action])document.getElementById(ids[action])?.click();
     }

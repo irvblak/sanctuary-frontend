@@ -202,6 +202,48 @@
       .site-footer{box-sizing:border-box;padding:0 1rem;background:rgba(255,255,255,.88);bottom:3.2rem;}
     }
 
+
+    /* Christmas spirit: decorative, contained and independently switchable. */
+    .christmas-ghost, .christmas-motion { display: none; }
+    .hero[data-illustration="christmas"] .christmas-picture { overflow: hidden; }
+    .hero[data-illustration="christmas"] .hero-title {
+      top: 8%;
+      left: 50%;
+      width: max-content;
+      max-width: 90%;
+      margin: 0 !important;
+      z-index: 2;
+      animation: christmas-spirit-drift 28s ease-in-out infinite;
+    }
+    .hero[data-illustration="christmas"] .christmas-ghost {
+      display: block;
+      width: clamp(2.5rem, 8vw, 5rem);
+      height: auto;
+      margin: 0 auto .1rem;
+      filter: drop-shadow(0 0 6px rgba(255,255,255,.65));
+    }
+    @keyframes christmas-spirit-drift {
+      0%, 100% { top: 8%; left: 50%; opacity: .8; transform: translateX(-50%) rotate(-3deg); }
+      23% { top: 19%; left: 65%; opacity: .65; transform: translateX(-50%) rotate(4deg); }
+      46% { top: 36%; left: 50%; opacity: 0; transform: translateX(-50%) rotate(-2deg); }
+      62% { top: 25%; left: 35%; opacity: .72; transform: translateX(-50%) rotate(-5deg); }
+      82% { top: 12%; left: 40%; opacity: .95; transform: translateX(-50%) rotate(2deg); }
+    }
+    .hero[data-illustration="christmas"]:not([data-lettering="off"]) .christmas-motion {
+      display: block;
+      font-size: .8rem;
+      align-self: center;
+    }
+    .hero:has(#pause-christmas-spirit:checked) .hero-title { animation-play-state: paused; }
+    .hero[data-illustration="christmas"][data-lettering="off"] .hero-title {
+      animation: none;
+      opacity: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero[data-illustration="christmas"] .hero-title { animation: none; }
+      .hero[data-illustration="christmas"] .christmas-motion { display: none !important; }
+    }
+
 </style>
 </head>
 
@@ -250,9 +292,19 @@
           class="hero-title"
           style="margin-top:0.5rem; text-align:center;"
         >
+          <svg class="christmas-ghost" viewBox="0 0 100 108" aria-hidden="true" focusable="false">
+            <path d="M50 12C27 12 18 31 18 53c0 14-7 27-12 35 12 3 19-5 26-5 8 0 11 11 19 11s12-11 20-11c7 0 13 8 23 5-6-11-12-22-12-35C82 31 73 12 50 12Z" fill="white" fill-opacity=".58" stroke="white" stroke-opacity=".75" stroke-width="1.5"/>
+            <ellipse cx="39" cy="45" rx="3.5" ry="5" fill="#33435b" fill-opacity=".7"/>
+            <ellipse cx="61" cy="45" rx="3.5" ry="5" fill="#33435b" fill-opacity=".7"/>
+            <path d="M43 56q7 7 14 0" fill="none" stroke="#33435b" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>
+            <path d="M26 25Q30 5 58 7L75 19Q57 15 45 25Z" fill="#b94b50" fill-opacity=".65"/>
+            <path d="M26 25Q49 18 75 19" fill="none" stroke="white" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="58" cy="7" r="5" fill="white" fill-opacity=".8"/>
+          </svg>
           Sanctuary Club
         </h1>
         </div>
+        <label class="christmas-motion"><input type="checkbox" id="pause-christmas-spirit"> Pause Christmas spirit</label>
         <div class="christmas-narrative">
           <p>There are many ways to use and enjoy your Sanctuary Club website.</p>
           <p>Watch out on the clubhouse noticeboard or the website Calendar and Events List for meetings where we can exchange ideas and tutorials to learn more about what the website can offer. </p>

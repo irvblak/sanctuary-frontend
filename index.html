@@ -488,7 +488,7 @@
       input.value = "";
     }
 
-    function clearAccess() {
+    function clearAccessCodeVisit() {
       localStorage.removeItem(
         ACCESS_UNTIL_KEY
       );
@@ -499,14 +499,6 @@
 
       sessionStorage.removeItem(
         "sanctuaryAccessTime"
-      );
-
-      sessionStorage.removeItem(
-        "authToken"
-      );
-
-      sessionStorage.removeItem(
-        "currentMemberId"
       );
 
       clearEntryRoute();
@@ -660,7 +652,15 @@
 
         event.preventDefault();
 
-        clearAccess();
+        clearAccessCodeVisit();
+        sessionStorage.removeItem(
+          "authToken"
+        );
+
+        sessionStorage.removeItem(
+          "currentMemberId"
+        );
+
         hideGate();
 
         logoutLink.style.display =
@@ -684,7 +684,8 @@
       refreshSessionAccess();
 
     } else {
-      clearAccess();
+      // The access-code visit and the authenticated resident session expire independently.
+      clearAccessCodeVisit();
 
       logoutLink.style.display =
         "none";

@@ -100,6 +100,82 @@
     .home-logout-button:hover{background:#003366;border-color:#003366;color:#fff}
     .home-logout-button:focus-visible{outline:3px solid #123a78;outline-offset:3px}
 
+    #front-page-settings {
+      max-width: 42rem;
+      margin: 1rem auto 4rem;
+      padding: 0 1rem;
+    }
+    #front-page-settings fieldset {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .75rem;
+    }
+    .christmas-picture { display: contents; }
+    .christmas-illustration, .christmas-narrative { display: none; }
+    .hero[data-illustration="christmas"] {
+      background: linear-gradient(135deg, #e7c5c5, #a5d8ea);
+    }
+    .hero[data-illustration="christmas"] .hero-overlay {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: auto;
+      padding: clamp(.75rem, 2vw, 1.75rem);
+      box-sizing: border-box;
+      min-height: 100%;
+    }
+    .hero[data-illustration="christmas"] .christmas-illustration {
+      display: block;
+      width: min(100%, 680px);
+      height: auto;
+    }
+    .hero[data-illustration="christmas"] .hero-title {
+      position: absolute;
+      top: 5%;
+      left: 25%;
+      transform: translateX(-50%);
+      width: auto;
+      white-space: nowrap;
+      font: italic 500 clamp(1.15rem, 3vw, 2.75rem)/1.1 Georgia, serif;
+      color: rgba(255, 255, 255, .71);
+      -webkit-text-stroke: .35px rgba(255, 255, 255, .7);
+      text-shadow: 0 1px 6px rgba(26, 31, 48, .62), 0 0 13px rgba(255, 255, 255, .32);
+      pointer-events: none;
+    }
+    .hero[data-illustration="christmas"] .christmas-narrative {
+      display: block;
+      width: min(100%, 600px);
+      font-size: 16px;
+      font-weight: bold;
+      font-style: italic;
+      line-height: 1.45;
+      color: rgb(128, 9, 19);
+    }
+    .christmas-narrative p + p { color: rgb(4, 94, 28); }
+    .hero[data-illustration="christmas"] .action-stack,
+    .hero[data-illustration="christmas"] .site-footer {
+      position: static;
+      transform: none;
+      padding-top: 0;
+      background: transparent;
+    }
+    .hero[data-illustration="christmas"] .action-stack { margin-top: auto; }
+    .hero[data-illustration="christmas"] .site-footer { padding-bottom: 2rem; }
+    .hero[data-illustration="christmas"] .christmas-picture {
+      display: block;
+      position: relative;
+      max-width: 680px;
+      width: 100%;
+    }
+    .hero-wrapper:has(.hero[data-illustration="christmas"]) {
+      min-height: 100svh;
+      height: auto;
+    }
+    .hero[data-lettering="off"] .hero-title {
+      opacity: 0;
+    }
+
     /* Keep the Home routes readable on phones. */
     @media screen and (max-width:900px){
       .hero-wrapper{min-height:100svh;height:auto;overflow:visible;}
@@ -156,12 +232,19 @@
     <section class="hero">
       <div class="hero-overlay">
 
+        <div class="christmas-picture">
+          <img class="christmas-illustration" src="xmas-welcome.jpg" width="1448" height="1086" alt="Merry Christmas and a Happy New Year. With warm wishes from Joy &amp; Irving at 55 the Mews.">
         <h1
           class="hero-title"
           style="margin-top:0.5rem; text-align:center;"
         >
           Sanctuary Club
         </h1>
+        </div>
+        <div class="christmas-narrative">
+          <p>There are many ways to use and enjoy your Sanctuary Club website.</p>
+          <p>Watch out on the clubhouse noticeboard or the website Calendar and Events List for meetings where we can exchange ideas and tutorials to learn more about what the website can offer. </p>
+        </div>
 
         <div class="action-stack">
 
@@ -688,6 +771,23 @@
     </a>
   </div>
 
+        <div id="front-page-settings" hidden>
+          <h3>Front-page illustration</h3>
+          <form>
+            <fieldset disabled>
+              <label for="front-page-illustration">Illustration</label>
+              <select id="front-page-illustration" name="illustration">
+                <option value="clubhouse">Clubhouse</option>
+                <option value="christmas">Christmas</option>
+              </select>
+              <label><input type="checkbox" name="show_lettering"> Show Sanctuary Club lettering</label>
+              <button type="submit">Save</button>
+            </fieldset>
+          </form>
+          <p role="status"></p>
+        </div>
+<script src="content-access.js" defer></script>
+<script src="front-page-illustration.js" defer></script>
 <script src="destination-icons.js?v=MEMBER_ICONS_20261016" defer></script></body>
 </html>
 

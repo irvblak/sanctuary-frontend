@@ -100,6 +100,18 @@
     .home-logout-button:hover{background:#003366;border-color:#003366;color:#fff}
     .home-logout-button:focus-visible{outline:3px solid #123a78;outline-offset:3px}
 
+    #visitor-illustration {
+      box-sizing: border-box;
+      min-height: 36px;
+      max-width: 9rem;
+      padding: .3rem .5rem;
+      border: 1px solid #c6d7e5;
+      border-radius: .6rem;
+      background: #fff;
+      color: #001f4d;
+      font: inherit;
+      font-size: .875rem;
+    }
     #front-page-settings {
       max-width: 42rem;
       margin: 1rem auto 4rem;
@@ -733,6 +745,11 @@
       z-index:9999;
     "
   >
+    <select id="visitor-illustration" aria-label="Front-page illustration for this browser" hidden>
+      <option value="">Site default</option>
+      <option value="clubhouse">Clubhouse</option>
+      <option value="christmas">Christmas</option>
+    </select>
     <a
       href="service-access.html"
       aria-label="Service access"
@@ -788,7 +805,7 @@
           <p role="status"></p>
         </div>
 <script src="content-access.js" defer></script>
-<script src="front-page-illustration.js" defer></script>
+<script src="front-page-illustration.js?v=VISITOR_CHOICE_1" defer></script>
 <script src="destination-icons.js?v=MEMBER_ICONS_20261016" defer></script></body>
 </html>
 

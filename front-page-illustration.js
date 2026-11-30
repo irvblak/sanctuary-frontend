@@ -10,14 +10,45 @@
   }
 
   const hero = document.querySelector(".hero");
-  if (hero) {
-    request({ cache: "no-store" }).then(settings => {
-      if (settings.illustration === "christmas") hero.dataset.illustration = "christmas";
-      if (settings.show_lettering === false) hero.dataset.lettering = "off";
-    }).catch(() => {
-      // The clubhouse illustration is already visible.
+  if (!hero) return;
+
+  const choice = document.getElementById("visitor-illustration");
+  const preferenceKey = "sanctuaryFrontPageIllustration";
+  let settings = { illustration: "clubhouse", show_lettering: true };
+  let preference = "";
+  try {
+    const savedChoice = localStorage.getItem(preferenceKey);
+    if (savedChoice === "clubhouse" || savedChoice === "christmas") preference = savedChoice;
+  } catch {
+    // The switch still works for this page when browser storage is unavailable.
+  }
+
+  function renderIllustration() {
+    hero.dataset.illustration = preference || settings.illustration;
+    hero.dataset.lettering = settings.show_lettering === false ? "off" : "on";
+  }
+
+  if (choice) {
+    choice.value = preference;
+    choice.hidden = false;
+    choice.addEventListener("change", () => {
+      preference = choice.value;
+      renderIllustration();
+      try {
+        if (preference) localStorage.setItem(preferenceKey, preference);
+        else localStorage.removeItem(preferenceKey);
+      } catch {
+        // The current page already reflects the choice.
+      }
     });
   }
+  renderIllustration();
+
+  const sharedSettings = request({ cache: "no-store" }).then(savedSettings => {
+    settings = savedSettings;
+    renderIllustration();
+    return true;
+  }).catch(() => false);
 
   const panel = document.getElementById("front-page-settings");
   const access = window.SanctuaryContentAccess;
@@ -31,34 +62,33 @@
     panel.hidden = false;
     status.textContent = "Loading front-page settings…";
 
-    try {
-      const settings = await request({ cache: "no-store" });
-      form.elements.illustration.value = settings.illustration;
-      form.elements.show_lettering.checked = settings.show_lettering;
-      status.textContent = "";
-      fields.disabled = false;
-    } catch {
+    if (!await sharedSettings) {
       status.textContent = "Could not load the front-page settings. Reload the page to retry.";
       return;
     }
+    form.elements.illustration.value = settings.illustration;
+    form.elements.show_lettering.checked = settings.show_lettering;
+    status.textContent = "";
+    fields.disabled = false;
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      const settings = {
+      const updatedSettings = {
         illustration: form.elements.illustration.value,
         show_lettering: form.elements.show_lettering.checked,
       };
       fields.disabled = true;
       status.textContent = "Saving…";
       try {
-        await request({
+        settings = await request({
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
             Authorization: "Bearer " + access.token(),
           },
-          body: JSON.stringify(settings),
+          body: JSON.stringify(updatedSettings),
         });
+        renderIllustration();
         status.textContent = "Front-page settings saved.";
       } catch {
         status.textContent = "Could not save the front-page settings.";

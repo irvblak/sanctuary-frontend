@@ -17,7 +17,7 @@ function storage(entries = {}) {
   };
 }
 
-async function openHome({ signedIn = true, authorised = true } = {}) {
+async function openHome({ signedIn = true, authorised = true, preference, defaultIllustration = "clubhouse" } = {}) {
   const token = Buffer.from(JSON.stringify({
     mid: "SM99", rid: "SM99/1", exp: Math.floor(Date.now() / 1000) + 3600,
   })).toString("base64url") + ".fictional";
@@ -26,6 +26,11 @@ async function openHome({ signedIn = true, authorised = true } = {}) {
     sanctuaryAccess: "granted",
   } : {});
   const localStorage = storage({ sanctuaryAccessUntil: "1" });
+  if (preference) localStorage.setItem("sanctuaryFrontPageIllustration", preference);
+  const choice = {
+    hidden: true,
+    addEventListener(name, fn) { this[name] = fn; },
+  };
   const fieldset = { disabled: true };
   const status = {};
   const form = {
@@ -42,6 +47,7 @@ async function openHome({ signedIn = true, authorised = true } = {}) {
     atob, sessionStorage, localStorage, window,
     document: {
       getElementById(id) {
+        if (id === "visitor-illustration") return choice;
         if (id === "front-page-settings") return panel;
         if (!inputs.has(id)) inputs.set(id, {
           style: {}, setAttribute() {}, addEventListener(name, fn) { this[name] = fn; },
@@ -55,7 +61,7 @@ async function openHome({ signedIn = true, authorised = true } = {}) {
       requests.push({ url, options });
       const data = url.endsWith("/api/content-authority")
         ? { can_manage_content: authorised && options.headers.Authorization === "Bearer " + token }
-        : { illustration: "clubhouse", show_lettering: true };
+        : { illustration: defaultIllustration, show_lettering: true };
       return { ok: true, status: 200, json: async () => data };
     },
   });
@@ -65,7 +71,7 @@ async function openHome({ signedIn = true, authorised = true } = {}) {
   vm.runInContext(read("front-page-illustration.js"), context);
   await window.SanctuaryContentAccess.ready;
   await new Promise(resolve => setImmediate(resolve));
-  return { token, panel, form, status, fieldset, requests, sessionStorage, inputs };
+  return { token, panel, form, status, fieldset, requests, sessionStorage, localStorage, inputs, choice, hero };
 }
 
 test("Home retains the current WA session when the access-code visit expires", async () => {
@@ -89,4 +95,25 @@ test("Home retains the current WA session when the access-code visit expires", a
 test("Home controls stay hidden for signed-out and non-WA visitors", async () => {
   assert.equal((await openHome({ signedIn: false })).panel.hidden, true);
   assert.equal((await openHome({ authorised: false })).panel.hidden, true);
+});
+
+test("Signed-out visitors can choose either illustration or restore the site default", async () => {
+  const home = await openHome({ signedIn: false, defaultIllustration: "christmas" });
+  assert.equal(home.choice.hidden, false);
+  assert.equal(home.hero.dataset.illustration, "christmas");
+  for (const [value, expected] of [["clubhouse", "clubhouse"], ["christmas", "christmas"], ["", "christmas"]]) {
+    home.choice.value = value;
+    home.choice.change();
+    assert.equal(home.hero.dataset.illustration, expected);
+    assert.equal(home.localStorage.getItem("sanctuaryFrontPageIllustration"), value || null);
+  }
+  assert.equal(home.requests.length, 1);
+});
+
+test("A returning visitor's choice overrides the shared setting only in their own browser", async () => {
+  const home = await openHome({ signedIn: false, preference: "christmas" });
+  assert.equal(home.choice.value, "christmas");
+  assert.equal(home.hero.dataset.illustration, "christmas");
+  const other = await openHome({ signedIn: false });
+  assert.equal(other.hero.dataset.illustration, "clubhouse");
 });

@@ -54,7 +54,9 @@ global.SanctuaryYdsEntryTree={mount({root,choices,roles,activityScopes,residentR
   if(complete){html+=step('Where will your work go?','','destination',destinations(hat));complete=!!state.destination;}
   if(complete&&hat.key==='artist'&&state.destination==='information'){complete=addSubject();}
   if(complete){stepNumber++;const letter=isLetter(hat);html+='<section class="entry-step"><span class="entry-number" aria-hidden="true">'+stepNumber+'</span><div class="entry-ready"><h3>Ready to begin</h3><p>'+esc(readyText(hat))+'</p><a class="btn entry-enter" href="'+esc(target(hat))+'">'+(state.destination==='calendar'?'Enter event details':letter?'Write your letter':'Open your canvas')+' <span aria-hidden="true">→</span></a></div></section>';}
-  root.innerHTML=html+'<div class="entry-review-tools"><a class="btn secondary" href="panel-letters.html?compose=1">Write a letter</a></div>';
+  const reviewLink=roles.some(role=>["letters_editor","admin_website"].includes(role))?
+   '<a class="btn secondary" href="panel-letters.html">Letters review desk</a>':'';
+  root.innerHTML=html+'<div class="entry-review-tools"><a class="btn secondary" href="panel-letters.html?compose=1">Write a letter</a>'+reviewLink+'</div>';
  }
  root.onclick=event=>{
   const pick=event.target.closest('[data-entry-choice]');if(pick&&root.contains(pick)){

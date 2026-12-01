@@ -184,7 +184,7 @@
     .fun-banner strong{color:var(--accent-dark)}
     .fun-banner[hidden]{display:none!important}
   #verifyCard,#studioCard,.topbar{font-weight:500}</style>
-<script src="content-structure.js?v=ROLE_COLOURS_20261027"></script><link rel="stylesheet" href="role-family-colours.css?v=20261027"></head>
+<script src="content-structure.js?v=RAP_ROLES_20261201"></script><link rel="stylesheet" href="role-family-colours.css?v=20261027"></head>
 <body>
   <main class="page">
     <div class="topbar">
@@ -431,8 +431,13 @@
       {label:"Activity Organiser",description:"News about the activities you organise",iconId:"role-activity",fallback:"A",tooltip:"Activity Organiser",roles:["activity_organiser"],mode:"activity",ready:true},
       {label:"Writer",description:"Write your own stories and articles",iconId:"role-news",fallback:"N",tooltip:"Community News",roles:["news_contributor"],mode:"news",ready:true},
       {label:"Artist",description:"Just use your studio to create for your own pleasure. You can hang it in the Library Gallery if the Curator thinks it's good enough 😉",iconId:"role-artist",fallback:"A",tooltip:"Artist",roles:["artist"],mode:"artist",ready:true},
-      {label:"Committee Member",description:"Take on a club committee role",iconId:"role-committee",fallback:"C",tooltip:"Club Committee",roles:["committee"],mode:"committee",ready:true},
-      {label:"Residents Association Panel Member",description:"A section exclusively devoted to the Panel and Panel news",iconId:"role-panel",fallback:"P",tooltip:"Residents Association Panel",roles:["panel"],mode:"panel",ready:true},
+      ...SanctuaryContentStructure.PRODUCTION_HATS
+        .filter(hat=>["committee","panel","rap-area","rap-condo","club-administration"].includes(hat.key))
+        .map(hat=>({
+          label:hat.label,description:"Open Your Organiser to publish in this role.",
+          iconId:hat.iconId,fallback:"R",tooltip:hat.label,roles:hat.roles,
+          href:"your-design-studio.html?hat="+hat.key,ready:true
+        })),
       {label:"Treasurer",description:"Financial reports etc.",iconId:"role-treasurer",fallback:"T",tooltip:"Treasurer",roles:["treasurer"],mode:"treasurer",ready:true},
       {label:"Administrator",description:"Handle website and/or club administration duties",iconId:"role-admin",fallback:"A",tooltip:"Administrator",roles:["admin"],ready:false}
     ];
@@ -442,8 +447,13 @@
       {roles:["news_contributor","news-contributor"],iconId:"role-news",fallback:"N",tooltip:"Community News"},
       {roles:["editor"],iconId:"role-editor",fallback:"E",tooltip:"Editor"},
       {roles:["artist"],iconId:"role-artist",fallback:"A",tooltip:"Artist"},
-      {roles:["committee"],iconId:"role-committee",fallback:"C",tooltip:"Club Committee"},
-      {roles:["panel","residents_association_panel","residents-association-panel"],iconId:"role-panel",fallback:"P",tooltip:"Residents Association Panel"},
+      ...SanctuaryContentStructure.REGISTER_GROUPS
+        .filter(group=>["Club Committee","Residents Association Panel (RAP)","Mews","Court","Club Admin"].includes(group.label))
+        .map(group=>({
+          roles:group.roles.map(([role])=>role),
+          iconId:group.label==="Club Committee"?"role-committee":group.label==="Club Admin"?"role-admin":"role-panel",
+          fallback:"R",tooltip:["Mews","Court"].includes(group.label)?"RAP — "+group.label:group.label
+        })),
       {roles:["service_publisher","service-publisher","services"],iconId:"role-services",fallback:"S",tooltip:"Services"},
       {roles:["treasurer"],iconId:"role-treasurer",fallback:"T",tooltip:"Treasurer"},
       {roles:["website_helper","website-helper","helper"],iconId:"role-helper",fallback:"H",tooltip:"Website Helper"},
@@ -631,7 +641,7 @@ This role is recognised and available to you. Its Organiser workspace is current
         "website_helper",
         "services"
       ]);
-      return roles.some(role=>recognised.has(role));
+      return roles.some(role=>recognised.has(role))||STUDIO_CHOICES.some(choice=>hasAnyRole(roles,choice.roles));
     }
     function showStudio(data,residentRef,memberId,roles,resolvedName=""){
       const name=resolvedName||extractDisplayName(data);

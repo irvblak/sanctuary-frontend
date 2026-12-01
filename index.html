@@ -253,7 +253,7 @@
     }
 
 </style>
-  <script src="access.js?v=LETTER_CASES_20261028"></script>
+  <script src="access.js?v=HOME_SESSION_20261201"></script>
 </head>
 
 <body>
@@ -730,9 +730,13 @@
         event.preventDefault();
 
         clearAccessCodeVisit();
-        sessionStorage.removeItem(
-          "authToken"
-        );
+        window.SanctuaryAccess?.clearPrivateSession?.();
+        ["authToken", "memberToken", "ydsAuthToken", "currentMemberId", "currentResidentId"].forEach(key => {
+          sessionStorage.removeItem(key);
+          localStorage.removeItem(key);
+        });
+        sessionStorage.removeItem("sanctuaryMDAccess");
+        sessionStorage.removeItem("sanctuaryMDAccessTime");
 
         sessionStorage.removeItem(
           "currentMemberId"

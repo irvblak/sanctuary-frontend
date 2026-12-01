@@ -92,7 +92,7 @@ th:first-child,td:first-child{width:34%}tr:last-child td{border-bottom:none}
 .register-category .register-assignment{background:#fff}
 .register-category-note{margin:.5rem .7rem;padding:.6rem .8rem;background:#fff;border-left:4px solid var(--category-edge);color:var(--category-ink);font-size:.91rem}
 </style>
-<script src="content-structure.js?v=EDITOR_ROLES_20261028"></script>
+<script src="content-structure.js?v=RAP_ROLES_20261201"></script>
 </head>
 <body>
 <div class="topbar"><div class="brand">Role Register</div><div class="top-actions"><a class="top-link library" href="library.html">Library</a><a class="top-link organiser" href="your-design-studio.html">Your Organiser</a><a class="top-link hub" href="members-info.html">Members Hub</a></div></div>
@@ -145,10 +145,10 @@ function renderRegister(residents){
  const categoryRoles={
   host:["host","clubhouse_publisher"],activity:["activity_organiser"],
   writer:["copy_editor","editor","letters_editor"],artist:["art_editor"],
-  committee:[...groupRoles("Mews Committee"),...groupRoles("Court Committee")],
-  panel:groupRoles("Residents Association").concat(["panel","residents_association","panel_secretary"]),
+  committee:groupRoles("Club Committee"),
+  panel:[...groupRoles("Residents Association Panel (RAP)"),...groupRoles("Mews"),...groupRoles("Court")].concat(["panel","residents_association","panel_secretary"]),
   "information-officer":["information_officer",...Object.values(S.INFORMATION_OFFICER_SUBJECT_ROLES)],"website-helper":["website_helper"],services:["services"],
-  "website-custodian":["website_custodian"],"website-administration":["admin_website"],"club-administration":["admin_club","admin_condo"]
+  "website-custodian":["website_custodian"],"website-administration":["admin_website"],"club-administration":["admin_club"]
  };
  function offices(label){
   return (S.REGISTER_GROUPS.find(g=>g.label===label)?.roles||[]).map(([role,title])=>assignment(title,holdersWithRole(residents,role),role)).join("");
@@ -174,20 +174,22 @@ function renderRegister(residents){
   }else if(key==="writer"){
    body=subgroup("Editor",holders,
     assignment("Literary Editor",holdersWithRoles(residents,["copy_editor","editor"]),"copy_editor")+
-    assignment("Letters to Committees and Panel Editor",holdersWithRole(residents,"letters_editor"),"letters_editor"),"editors");
+    assignment("Letters Editor",holdersWithRole(residents,"letters_editor"),"letters_editor"),"editors");
    body+='<div class="register-assignment"><div class="register-assignment-name">Letters to the Panel</div><div class="empty">Available to all members · independently reviewed by the Letters Editor</div></div>';
-   body+=subgroup("Letters to the Committee",[],["Mews","Court"].map(area=>'<div class="register-assignment"><div class="register-assignment-name">'+area+'</div><div class="empty">Available to all members · independently reviewed by the Letters Editor</div></div>').join(""),"writer-committee-letters",true);
+   body+=subgroup("Letters to RAP",[],["Mews","Court"].map(area=>'<div class="register-assignment"><div class="register-assignment-name">'+area+'</div><div class="empty">Available to all members · independently reviewed by the Letters Editor</div></div>').join(""),"writer-committee-letters",true);
+   body+='<div class="register-assignment"><div class="register-assignment-name">Letters to the Club Committee</div><div class="empty">Available to all members · independently reviewed by the Letters Editor</div></div>';
   }else if(key==="artist"){
    body=assignment("Curator",holders,"art_editor");
    body+=S.hatSubjects(hat).map(([,label])=>'<div class="register-assignment"><div class="register-assignment-name">'+escapeHtml(label)+'</div><div class="empty">Available to all members</div></div>').join("");
   }else if(key==="committee"){
-   body=["Mews","Court"].map(area=>subgroup(area,holdersWithRoles(residents,groupRoles(area+" Committee")),offices(area+" Committee"),area.toLowerCase())).join("");
+   body=offices("Club Committee");
   }else if(key==="panel"){
-   body=offices("Residents Association");
+   body=offices("Residents Association Panel (RAP)");
+   body+=["Mews","Court"].map(area=>subgroup(area,holdersWithRoles(residents,groupRoles(area)),offices(area),area.toLowerCase())).join("");
    const extraSecretary=holdersWithRole(residents,"panel_secretary");
    if(extraSecretary.length)body+=assignment("Panel Secretary",extraSecretary,"panel_secretary");
   }else if(key==="club-administration"){
-   body=assignment("Club Admin",holdersWithRole(residents,"admin_club"),"admin_club")+assignment("Condo Admin",holdersWithRole(residents,"admin_condo"),"admin_condo");
+   body=assignment("Club Admin",holdersWithRole(residents,"admin_club"),"admin_club");
   }else if(key==="information-officer"){
    body=S.hatSubjects(hat).map(([scope,label])=>assignment(label,holders.filter(person=>rolesFor(person).includes("information_officer")||rolesFor(person).includes(S.INFORMATION_OFFICER_SUBJECT_ROLES[scope])),S.INFORMATION_OFFICER_SUBJECT_ROLES[scope])).join("");
   }else if(key==="website-helper"){

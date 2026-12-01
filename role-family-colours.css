@@ -1,7 +1,7 @@
 /* Matching hues identify role families; main categories use the stronger tint. */
 :where([data-role-family="host"],[data-role-family="activity"],.entry-cap[data-value="host"],.entry-cap[data-value="activity"]){--role-ink:#143f75;--role-ground:#e6eefb;--role-main-ground:#c2d1e7;--role-edge:#315f99}
 :where([data-role-family="writer"],[data-role-family="artist"],.entry-cap[data-value="writer"],.entry-cap[data-value="artist"]){--role-ink:#6b3780;--role-ground:#f1e7f8;--role-main-ground:#dcc9e5;--role-edge:#87539a}
-:where([data-role-family="committee"],[data-role-family="panel"],.entry-cap[data-value="committee"],.entry-cap[data-value="panel"]){--role-ink:#7a263a;--role-ground:#f7e6ec;--role-main-ground:#e6c7d1;--role-edge:#a24c64}
+:where([data-role-family="committee"],[data-role-family="panel"],.entry-cap[data-value="committee"],.entry-cap[data-value="panel"],.entry-cap[data-value="rap-area"],.entry-cap[data-value="rap-condo"]){--role-ink:#7a263a;--role-ground:#f7e6ec;--role-main-ground:#e6c7d1;--role-edge:#a24c64}
 :where([data-role-family="website-helper"],[data-role-family="website-custodian"],[data-role-family="website-administration"],.entry-cap[data-value="website-helper"],.entry-cap[data-value="website-custodian"],.entry-cap[data-value="website-administration"]){--role-ink:#00685f;--role-ground:#e1f3ef;--role-main-ground:#bbded9;--role-edge:#258b7f}
 :where([data-role-family="information-officer"],.entry-cap[data-value="information-officer"]){--role-ink:#814600;--role-ground:#fff0d7;--role-main-ground:#eed7b2;--role-edge:#ac751f}
 :where([data-role-family="services"],.entry-cap[data-value="services"]){--role-ink:#40586c;--role-ground:#e8eef3;--role-main-ground:#ced8e1;--role-edge:#668197}

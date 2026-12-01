@@ -1,14 +1,19 @@
 (function(){
 "use strict";
 const API="https://sanctuary-backend-8iqc.onrender.com",S=window.SanctuaryContentStructure,params=new URLSearchParams(location.search);
-const hashSection=location.hash.slice(1),selectedSection=params.get("section")||(S.SECTIONS.some(section=>section.key===hashSection)?hashSection:""),hatKey=params.get("hat")||"",subject=params.get("subject")||"";
+const hashSection=location.hash.slice(1),requestedSection=params.get("section")||(S.SECTIONS.some(section=>section.key===hashSection)?hashSection:"");
+const hatKey=params.get("hat")||"",requestedSubject=params.get("subject")||"";
+const historicArea=requestedSection==="committee-news-information"&&["mews","court"].includes(S.slug(requestedSubject));
+const historicCondo=requestedSection==="administration"&&S.slug(requestedSubject)==="condo-admin";
+const selectedSection=historicArea||historicCondo?"residents-association-news-information":requestedSection;
+const subject=historicCondo?"Condominium archive":requestedSubject;
 const list=document.getElementById("sections"),directory=document.getElementById("contentDirectory"),status=document.getElementById("status"),heading=document.querySelector(".intro h1"),intro=document.querySelector(".intro p");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-GB")};
 function itemHtml(item){const id=item.legacy_id||item.publication_id||"",url=S.publicationSection(item)==="gallery"?"library-gallery.html?id="+encodeURIComponent(item.publication_id||""):"library-publications.html?id="+encodeURIComponent(id);return `<a class="synopsis" href="${url}"><strong>${esc(item.title||"Untitled")}</strong>${item.summary?`<span>${esc(item.summary)}</span>`:""}<small>${esc([item.creator_name,date(item.published_at)].filter(Boolean).join(" · "))}</small></a>`;}
 function subjectFor(item){if(selectedSection!=="learning")return S.publicationSubcategory(item);const canvas=item.canvas_data||{};let name=S.publicationShelfSubject(item)||String(item.tertiary_category||canvas.tertiary_category||canvas.state?.tertiaryCategory||"");return ["Art Teacher","Library Guide","For the Gallery"].includes(name)?"":name;}
 function fixedLinks(section,items){let links=[];if(selectedSection==="learning"){
- if(!subject){if(hatKey){const hat=S.PRODUCTION_HATS.find(h=>h.key===hatKey);links=section.subcategoryLinks?.[S.slug(hat?.label||"")]||[];}else links=Object.values(section.subcategoryLinks||{}).flat();}
+ if(!subject){if(hatKey){const hat=S.PRODUCTION_HATS.find(h=>h.key===hatKey);const guideKey={committee:"committees",panel:"residents-association","rap-area":"residents-association","rap-condo":"residents-association"}[hatKey]||S.slug(hat?.label||"");links=section.subcategoryLinks?.[guideKey]||[];}else links=Object.values(section.subcategoryLinks||{}).flat();}
  }else if(subject){const definition=(section.subcategories||[]).find(([key,label])=>S.slug(subject)===key||S.slug(subject)===S.slug(label));links=definition?section.subcategoryLinks?.[definition[0]]||[]:[];}else links=Object.values(section.subcategoryLinks||{}).flat();
  const seen=new Set();return links.filter(([,url])=>{if(seen.has(url))return false;seen.add(url);return !items.some(item=>url.includes("id="+encodeURIComponent(item.legacy_id||item.publication_id||"__none__")));});}
 if(["letters-to-panel","letters-to-committee"].includes(selectedSection)){location.replace("panel-letters.html?destination="+(selectedSection==="letters-to-panel"?"panel":"committee"));return;}

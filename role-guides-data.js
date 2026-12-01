@@ -126,52 +126,34 @@ window.SANCTUARY_ROLE_GUIDES = {
   },
 
   "club-publications": {
-    title: "Club Publications",
+    title: "Club Committee",
     icon: "role-committee",
-    introduction:
-      "Club Publications covers authorised standing Club material that does not belong to Host, Activity, Writer, Artist or protected Panel routes.",
+    introduction: "The Club Committee has a Chair, Secretary, Treasurer and Officer.",
     sections: [
-      [
-        "Predetermined homes",
-        "Club Publications are filed automatically under General & Useful Information: Getting Started, Guides & Manuals, Privacy & Security, About Sanctuary Club or Useful Information."
-      ],
-      [
-        "Maintained publications",
-        "These are current reference copies rather than a succession of duplicate files. An authorised Role Holder or Administrator may update or remove them."
-      ],
-      [
-        "Multiple Role Holders",
-        "More than one member may hold Club Publications authority. Subdivision by publication area can be added without inventing a new broad role for every subject."
-      ],
-      [
-        "Residents Association material",
-        "Residents Association Panel material remains separate and is not absorbed into general Club Publications."
-      ]
+      ["Publishing", "The Secretary publishes Club Committee notices and information under Club Committee in Your Organiser."],
+      ["Correspondence", "The Letters Editor reviews opening letters. Once a letter is published, the author and Club Committee Secretary may reply and close the case."]
+    ]
+  },
+
+  "club-admin": {
+    title: "Club Admin",
+    icon: "role-admin",
+    introduction: "Club Admin publishes Club administration information and maintains the Club Admin shelf.",
+    sections: [
+      ["Publishing", "Choose Club Admin in Your Organiser."],
+      ["Condominium administration", "The RAP Condo/Site Officers handle condominium administration for their respective areas."]
     ]
   },
 
   "residents-association-panel": {
-    title: "Residents Association Panel",
+    title: "Residents Association Panel (RAP)",
     icon: "role-panel",
-    introduction:
-      "The Residents Association Panel role covers authorised Association governance and communications.",
+    introduction: "RAP covers Association-wide work and has two sections, Mews and Court.",
     sections: [
-      [
-        "Separate protection",
-        "Panel material remains separately protected because some information may require a higher level of privacy than ordinary Club publications."
-      ],
-      [
-        "Panel communications",
-        "The role may include meetings, consultations, notices and other authorised Panel information."
-      ],
-      [
-        "Multiple Panel members",
-        "The Role Register may show all current Panel members. Further Panel subdivisions can be introduced when the final governance and access arrangements are settled."
-      ],
-      [
-        "No accidental crossover",
-        "Holding another Club publishing role must not by itself grant access to protected Panel material."
-      ]
+      ["RAP-wide roles", "The Chair, Secretary, Treasurer and Officer handle Association-wide work. The Secretary handles letters addressed to the Panel."],
+      ["Mews and Court Secretaries", "Each Secretary publishes notices and information for their area. The Letters Editor reviews opening letters. Once a letter is published, the author and the Secretary for that area may reply and close the case."],
+      ["Condo/Site Officers", "Each Condo/Site Officer handles condominium administration and publishes condominium information for their area."],
+      ["Officers", "Each Officer carries out duties assigned by RAP for their area."]
     ]
   },
 

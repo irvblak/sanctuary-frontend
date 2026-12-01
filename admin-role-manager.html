@@ -174,7 +174,7 @@
     @media (max-width:980px){
       .grid{ grid-template-columns:1fr; }
       nav{ grid-template-columns:1fr; }
-      .brand{ justify-self:start; }
+      .brand{ justify-self:start; text-align:left; white-space:normal; }
       .nav-right{ justify-content:flex-start; }
     }
 
@@ -490,8 +490,10 @@
       line-height:1.4;
       margin-top:.45rem;
     }
+    .rap-area{min-inline-size:0; margin:12px 0 0}
+    .rap-area legend{font-weight:700}
   </style>
-<script src="content-structure.js?v=EDITOR_ROLES_20261028"></script>
+<script src="content-structure.js?v=RAP_ROLES_20261201"></script>
 <link rel="stylesheet" href="role-family-colours.css?v=20261027"></head>
 
 <body>
@@ -652,9 +654,8 @@
           </div>
 
           <div class="roleSection">
-            <h3>Mews Committee</h3>
-            <div class="section-note">The Secretary publishes Mews committee work. The other offices are appointments without committee publishing rights.</div>
-            <div class="roleGrid">
+            <h3>Club Committee</h3>
+                <div class="roleGrid">
               <label class="roleBox">
                 <input type="checkbox" id="roleCommitteeChair" />
                 <div class="roleText">
@@ -667,7 +668,7 @@
                 <input type="checkbox" id="roleCommitteeSecretary" />
                 <div class="roleText">
                   <strong>Secretary</strong>
-                  <span>Publishes Mews committee work and reviews Letters to the Mews Committee.</span>
+                  <span>Publishes Club Committee information and handles its correspondence.</span>
                 </div>
               </label>
 
@@ -689,10 +690,9 @@
             </div>
           </div>
 
-          <div class="roleSection"><h3>Court Committee</h3><div class="roleGrid"><label class="roleBox"><input type="checkbox" id="roleCourtOfficer1"/><div class="roleText"><strong>Officer 1</strong><span>Court Committee appointment; no committee publishing rights.</span></div></label><label class="roleBox"><input type="checkbox" id="roleCourtOfficer2"/><div class="roleText"><strong>Officer 2</strong><span>Court Committee appointment; no committee publishing rights.</span></div></label><label class="roleBox"><input type="checkbox" id="roleCourtSecretary"/><div class="roleText"><strong>Secretary</strong><span>Publishes Court committee work and reviews Letters to the Court Committee.</span></div></label></div></div>
 
           <div class="roleSection">
-            <h3>Residents Association</h3>
+            <h3>Residents Association Panel (RAP)</h3>
             <div class="section-note">Separate from Club Committee responsibilities.</div>
             <div class="roleGrid">
               <label class="roleBox">
@@ -707,7 +707,7 @@
                 <input type="checkbox" id="roleRaSecretary" />
                 <div class="roleText">
                   <strong>Secretary</strong>
-                  <span>Residents Association Secretary; reviews and publishes Letters to the Panel.</span>
+                  <span>Handles Panel correspondence. The Letters Editor reviews opening letters.</span>
                 </div>
               </label>
 
@@ -727,6 +727,8 @@
                 </div>
               </label>
             </div>
+            <fieldset class="rap-area"><legend>Mews</legend><div class="roleGrid"><label class="roleBox"><input type="checkbox" id="roleMewsCondo"/><div class="roleText"><strong>Condo/Site Officer</strong><span>Handles condominium administration for Mews and publishes information for the area.</span></div></label><label class="roleBox"><input type="checkbox" id="roleMewsSecretary"/><div class="roleText"><strong>Secretary</strong><span>Publishes Mews information and handles correspondence for the area.</span></div></label><label class="roleBox"><input type="checkbox" id="roleMewsOfficer"/><div class="roleText"><strong>Officer</strong><span>Carries out duties assigned by RAP for Mews.</span></div></label></div></fieldset>
+            <fieldset class="rap-area"><legend>Court</legend><div class="roleGrid"><label class="roleBox"><input type="checkbox" id="roleCourtCondo"/><div class="roleText"><strong>Condo/Site Officer</strong><span>Handles condominium administration for Court and publishes information for the area.</span></div></label><label class="roleBox"><input type="checkbox" id="roleCourtSecretary"/><div class="roleText"><strong>Secretary</strong><span>Publishes Court information and handles correspondence for the area.</span></div></label><label class="roleBox"><input type="checkbox" id="roleCourtOfficer"/><div class="roleText"><strong>Officer</strong><span>Carries out duties assigned by RAP for Court.</span></div></label></div></fieldset>
           </div>
 
           <div class="roleSection">
@@ -743,7 +745,7 @@
               <label class="roleBox">
                 <input type="checkbox" id="roleLettersEditor" />
                 <div class="roleText">
-                  <strong>Letters to Committees and Panel Editor</strong>
+                  <strong>Letters Editor</strong>
                   <span>Reviews opening letters independently before publication. Replies between the author and relevant Secretary need no further approval.</span>
                 </div>
               </label>
@@ -821,7 +823,7 @@
             </div>
           </div>
 
-          <div class="roleSection"><h3>Club &amp; Condo Admin</h3><div class="roleGrid"><label class="roleBox"><input type="checkbox" id="roleAdminClub"/><div class="roleText"><strong>Club Admin</strong><span>Publishes Club administration information and guides.</span></div></label><label class="roleBox"><input type="checkbox" id="roleAdminCondo"/><div class="roleText"><strong>Condo Admin</strong><span>Publishes condominium administration information and guides.</span></div></label></div></div>
+          <div class="roleSection"><h3>Club Admin</h3><div class="roleGrid"><label class="roleBox"><input type="checkbox" id="roleAdminClub"/><div class="roleText"><strong>Club Admin</strong><span>Publishes Club administration information and guides.</span></div></label></div></div>
           <div class="actions">
             <div class="actions-left">
               <button class="btn primary" id="btnSaveRoles" type="button" disabled>Save roles</button>
@@ -871,6 +873,12 @@
     const roleCommitteeTreasurerEl = $("roleCommitteeTreasurer");
     const roleCommitteeOfficerEl = $("roleCommitteeOfficer");
 
+    const roleMewsCondoEl = $("roleMewsCondo");
+    const roleMewsSecretaryEl = $("roleMewsSecretary");
+    const roleMewsOfficerEl = $("roleMewsOfficer");
+    const roleCourtCondoEl = $("roleCourtCondo");
+    const roleCourtSecretaryEl = $("roleCourtSecretary");
+    const roleCourtOfficerEl = $("roleCourtOfficer");
     const roleRaChairEl = $("roleRaChair");
     const roleRaSecretaryEl = $("roleRaSecretary");
     const roleRaTreasurerEl = $("roleRaTreasurer");
@@ -888,10 +896,6 @@
     const roleWebsiteCustodianEl = $("roleWebsiteCustodian");
     const roleAdminWebsiteEl = $("roleAdminWebsite");
     const roleAdminClubEl = $("roleAdminClub");
-    const roleCourtOfficer1El = $("roleCourtOfficer1");
-    const roleCourtOfficer2El = $("roleCourtOfficer2");
-    const roleCourtSecretaryEl = $("roleCourtSecretary");
-    const roleAdminCondoEl = $("roleAdminCondo");
 
 
     const activityScopePanel = $("activityScopePanel");
@@ -919,10 +923,10 @@
       clubhouse_publisher: "Clubhouse Publisher",
       activity_organiser: "Activity Organiser",
 
-      committee_chair: "Mews Committee — Chair",
-      committee_secretary: "Mews Committee — Secretary",
-      committee_treasurer: "Mews Committee — Treasurer",
-      committee_officer: "Mews Committee — Officer",
+      club_committee_chair: "Club Committee — Chair",
+      club_committee_secretary: "Club Committee — Secretary",
+      club_committee_treasurer: "Club Committee — Treasurer",
+      club_committee_officer: "Club Committee — Officer",
 
       ra_chair: "Residents Association Chair",
       ra_secretary: "Residents Association Secretary",
@@ -932,7 +936,7 @@
       writer: "Writer",
       artist: "Artist",
       copy_editor: "Literary Editor",
-      letters_editor: "Letters to Committees and Panel Editor",
+      letters_editor: "Letters Editor",
       art_editor: "Art Editor or Curator",
 
       website_helper: "Website Helper",
@@ -942,10 +946,13 @@
       website_custodian: "Website Custodian (WC)",
       admin_website: "Website Administration (WA)",
       admin_club: "Club Admin",
-      court_committee_officer_1: "Court Committee — Officer 1",
-      court_committee_officer_2: "Court Committee — Officer 2",
-      court_committee_secretary: "Court Committee — Secretary",
-      admin_condo: "Condo Admin",
+      rap_mews_condo_site_officer: "RAP — Mews — Condo/Site Officer",
+      rap_mews_secretary: "RAP — Mews — Secretary",
+      rap_mews_officer: "RAP — Mews — Officer",
+      rap_court_condo_site_officer: "RAP — Court — Condo/Site Officer",
+      rap_court_secretary: "RAP — Court — Secretary",
+      rap_court_officer: "RAP — Court — Officer",
+
 
 
       admin: "Administrator (legacy)",
@@ -1369,6 +1376,12 @@
         roleCommitteeSecretaryEl,
         roleCommitteeTreasurerEl,
         roleCommitteeOfficerEl,
+        roleMewsCondoEl,
+        roleMewsSecretaryEl,
+        roleMewsOfficerEl,
+        roleCourtCondoEl,
+        roleCourtSecretaryEl,
+        roleCourtOfficerEl,
         roleRaChairEl,
         roleRaSecretaryEl,
         roleRaTreasurerEl,
@@ -1382,10 +1395,6 @@
         roleWebsiteCustodianEl,
         roleAdminWebsiteEl,
         roleAdminClubEl,
-        roleCourtOfficer1El,
-        roleCourtOfficer2El,
-        roleCourtSecretaryEl,
-        roleAdminCondoEl
       ].forEach(el => el.checked = false);
 
       informationRoleBoxes.forEach(el=>el.checked=false);
@@ -1556,16 +1565,22 @@
       allowYdsAccessEl.checked = selectedResident?.yds_access !== false;
       roleActivityOrganiserEl.checked = roles.includes("activity_organiser");
 
-      roleCommitteeChairEl.checked = roles.includes("committee_chair");
-      roleCommitteeSecretaryEl.checked = roles.includes("committee_secretary");
-      roleCommitteeTreasurerEl.checked = roles.includes("committee_treasurer");
+      roleCommitteeChairEl.checked = roles.includes("club_committee_chair");
+      roleCommitteeSecretaryEl.checked = roles.includes("club_committee_secretary");
+      roleCommitteeTreasurerEl.checked = roles.includes("club_committee_treasurer");
       roleClubhousePublisherEl.checked = roles.includes("clubhouse_publisher");
       const clubhouseIdentity = ["SCH/1","SCH/2"].includes(selectedResident.resident_id);
       roleClubhousePublisherEl.disabled = !clubhouseIdentity;
       if(!clubhouseIdentity) roleClubhousePublisherEl.checked = false;
 
-            roleCommitteeOfficerEl.checked = roles.includes("committee_officer");
+            roleCommitteeOfficerEl.checked = roles.includes("club_committee_officer");
 
+      roleMewsCondoEl.checked = roles.includes("rap_mews_condo_site_officer");
+      roleMewsSecretaryEl.checked = roles.includes("rap_mews_secretary");
+      roleMewsOfficerEl.checked = roles.includes("rap_mews_officer");
+      roleCourtCondoEl.checked = roles.includes("rap_court_condo_site_officer");
+      roleCourtSecretaryEl.checked = roles.includes("rap_court_secretary");
+      roleCourtOfficerEl.checked = roles.includes("rap_court_officer");
       roleRaChairEl.checked = roles.includes("ra_chair");
       roleRaSecretaryEl.checked = roles.includes("ra_secretary");
       roleRaTreasurerEl.checked = roles.includes("ra_treasurer");
@@ -1583,10 +1598,6 @@
       roleWebsiteCustodianEl.checked = roles.includes("website_custodian");
       roleAdminWebsiteEl.checked = roles.includes("admin_website");
       roleAdminClubEl.checked = roles.includes("admin_club");
-      roleCourtOfficer1El.checked = roles.includes("court_committee_officer_1");
-      roleCourtOfficer2El.checked = roles.includes("court_committee_officer_2");
-      roleCourtSecretaryEl.checked = roles.includes("court_committee_secretary");
-      roleAdminCondoEl.checked = roles.includes("admin_condo");
 
 
       setSelectedActivityScopes(scopes);
@@ -1608,11 +1619,17 @@
       if(roleClubhousePublisherEl.checked) roles.push("clubhouse_publisher");
       if(roleActivityOrganiserEl.checked) roles.push("activity_organiser");
 
-      if(roleCommitteeChairEl.checked) roles.push("committee_chair");
-      if(roleCommitteeSecretaryEl.checked) roles.push("committee_secretary");
-      if(roleCommitteeTreasurerEl.checked) roles.push("committee_treasurer");
-      if(roleCommitteeOfficerEl.checked) roles.push("committee_officer");
+      if(roleCommitteeChairEl.checked) roles.push("club_committee_chair");
+      if(roleCommitteeSecretaryEl.checked) roles.push("club_committee_secretary");
+      if(roleCommitteeTreasurerEl.checked) roles.push("club_committee_treasurer");
+      if(roleCommitteeOfficerEl.checked) roles.push("club_committee_officer");
 
+      if(roleMewsCondoEl.checked) roles.push("rap_mews_condo_site_officer");
+      if(roleMewsSecretaryEl.checked) roles.push("rap_mews_secretary");
+      if(roleMewsOfficerEl.checked) roles.push("rap_mews_officer");
+      if(roleCourtCondoEl.checked) roles.push("rap_court_condo_site_officer");
+      if(roleCourtSecretaryEl.checked) roles.push("rap_court_secretary");
+      if(roleCourtOfficerEl.checked) roles.push("rap_court_officer");
       if(roleRaChairEl.checked) roles.push("ra_chair");
       if(roleRaSecretaryEl.checked) roles.push("ra_secretary");
       if(roleRaTreasurerEl.checked) roles.push("ra_treasurer");
@@ -1630,10 +1647,6 @@
       if(roleWebsiteCustodianEl.checked) roles.push("website_custodian");
       if(roleAdminWebsiteEl.checked) roles.push("admin_website");
       if(roleAdminClubEl.checked) roles.push("admin_club");
-      if(roleCourtOfficer1El.checked) roles.push("court_committee_officer_1");
-      if(roleCourtOfficer2El.checked) roles.push("court_committee_officer_2");
-      if(roleCourtSecretaryEl.checked) roles.push("court_committee_secretary");
-      if(roleAdminCondoEl.checked) roles.push("admin_condo");
 
 
       /*

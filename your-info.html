@@ -687,7 +687,7 @@
   </section>
 </main>
 
-<script src="content-structure.js?v=EDITOR_ROLES_20261028"></script>
+<script src="content-structure.js?v=RAP_ROLES_20261201"></script>
 <script>
   const BACKEND = "https://sanctuary-backend-8iqc.onrender.com";
 
@@ -838,7 +838,7 @@
     },
 
     letters_editor:{
-      label:"Letters to Committees and Panel Editor",
+      label:"Letters Editor",
       icon:"role-editor",
       colour:"role-colour-editor"
     },
@@ -863,30 +863,6 @@
 
     committee:{
       label:"Committee",
-      icon:"role-committee",
-      colour:"role-colour-committee"
-    },
-
-    committee_chair:{
-      label:"Mews Committee — Chair",
-      icon:"role-committee",
-      colour:"role-colour-committee"
-    },
-
-    committee_secretary:{
-      label:"Mews Committee — Secretary",
-      icon:"role-committee",
-      colour:"role-colour-committee"
-    },
-
-    committee_treasurer:{
-      label:"Mews Committee — Treasurer",
-      icon:"role-treasurer",
-      colour:"role-colour-treasurer"
-    },
-
-    committee_officer:{
-      label:"Mews Committee — Officer",
       icon:"role-committee",
       colour:"role-colour-committee"
     },
@@ -969,13 +945,15 @@
       colour:"role-colour-services"
     },
 
-    admin_condo:{label:"Condo Admin",icon:"role-admin",colour:"role-colour-admin"},
-    court_committee_officer_1:{label:"Court Committee — Officer 1",icon:"role-committee",colour:"role-colour-committee"},
-    court_committee_officer_2:{label:"Court Committee — Officer 2",icon:"role-committee",colour:"role-colour-committee"},
-    court_committee_secretary:{label:"Court Committee — Secretary",icon:"role-committee",colour:"role-colour-committee"}
   };
 
 
+  for(const group of SanctuaryContentStructure.REGISTER_GROUPS.filter(group=>["Mews","Court","Club Committee"].includes(group.label))){
+    const club=group.label==="Club Committee";
+    for(const [role,title] of group.roles){
+      ROLE_DETAILS[role]={label:(club?"":"RAP — ")+group.label+" — "+title,icon:club?"role-committee":"role-panel",colour:club?"role-colour-committee":"role-colour-panel"};
+    }
+  }
   ROLE_DETAILS.information_officer={label:"Information Officer — all subjects",icon:"role-news",colour:"role-colour-news"};
   Object.entries(SanctuaryContentStructure.INFORMATION_OFFICER_SUBJECT_ROLES).forEach(([subject,role])=>{
     const hat=SanctuaryContentStructure.PRODUCTION_HATS.find(h=>h.key==="information-officer");

@@ -8,8 +8,13 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const compare=(a,b)=>a.localeCompare(b,"en-GB",{numeric:true,sensitivity:"base"});
 const sectionOrder=["Reading Room","Tuition & Guides","Gallery"];
 const ROLE_GUIDES="A Guide to Club Roles";
-const ROLE_GUIDE_IDS=new Set(["event-host","activity-organiser","writer","artist","editor","club-publications","residents-association-panel","treasurer","website-helper","services","administrator"].map(key=>"role-guide-"+key));
-const LETTERS="Letters & Suggestions to.....",LETTER_DESTINATIONS=["Mews Committee","Court Committee","Panel"];
+const ROLE_GUIDE_IDS=new Set(["event-host","activity-organiser","club-admin","writer","artist","editor","club-publications","residents-association-panel","treasurer","website-helper","services","administrator"].map(key=>"role-guide-"+key));
+const RESTRUCTURED_GUIDES=[
+ ["Residents Association Panel (RAP)","residents-association-panel"],
+ ["Club Admin","club-admin"],
+ ["Club Committee","club-publications"]
+];
+const LETTERS="Letters & Suggestions to.....",LETTER_DESTINATIONS=["Mews","Court","Panel","Club Committee"];
 root.innerHTML='<h2>Library indexes</h2><p>Browse all published work by section and category, or see each member’s work together. Select a title to open it.</p><div class="work-index-views" role="group" aria-label="Choose an index"><button type="button" data-work-view="category" aria-pressed="true" aria-controls="work-index-category">By section & category</button><button type="button" data-work-view="member" aria-pressed="false" aria-controls="work-index-member">By member</button></div><div class="work-index-tools"><button type="button" data-work-expand="true">Expand all headings</button><button type="button" data-work-expand="false">Collapse all headings</button></div><p id="work-index-status" role="status" aria-live="polite">Loading published work…</p><section id="work-index-category" aria-label="Index by section and category"></section><section id="work-index-member" aria-label="Index by member" hidden></section>';
 const status=root.querySelector("#work-index-status"),categoryRoot=root.querySelector("#work-index-category"),memberRoot=root.querySelector("#work-index-member");
 let records=[],view="category";
@@ -32,18 +37,21 @@ function publication(item){
  if(key==="learning"&&S.slug(subcategory)==="art-teacher"){
   category="Art & Photography";
  }
- // RAP has no teaching subcategories; its guidance remains under Residents Association.
- if(key==="learning"&&category==="Residents Association")subcategory="";
+ if(category==="Club Admin")subcategory="";
+ if(category===S.libraryDestination("panel")?.label){
+  if(subcategory==="Mews — Condo/Site")subcategory="Mews";
+  if(subcategory==="Court — Condo/Site")subcategory="Court";
+ }
  if(roleGuide){category=ROLE_GUIDES;subcategory="";}
  const number=String(item.creator_resident_id||item.creator_member_id||"").toUpperCase();
  const scope=S.slug(item.tertiary_category||"");
  if(section==="Reading Room"&&/^(letters?-to-(the-)?panel|letters?-to-(the-)?committee)(-|$)/.test(scope)){
-  category=LETTERS;subcategory=scope.includes("panel")?"Panel":(String(item.area||"").toLowerCase()==="court"||(!item.area&&number.startsWith("SC"))?"Court Committee":"Mews Committee");
+  category=LETTERS;subcategory=scope.includes("panel")?"Panel":(String(item.area||"").toLowerCase()==="court"||(!item.area&&number.startsWith("SC"))?"Court":"Mews");
  }
  return {section,category,subcategory,name:item.creator_name||(number?"Member":"Sanctuary Club"),number,title:item.title||"Untitled",summary:item.summary||"",date:item.created_at||"",url:key==="gallery"?"library-gallery.html?id="+encodeURIComponent(item.publication_id||""):"library-publications.html?id="+encodeURIComponent(item.legacy_id||item.publication_id||"")};
 }
 function letter(t){
- return {section:"Reading Room",category:LETTERS,caseStatus:t.status==="finalised"?"Closed":"In progress",replyCount:Number(t.replies)||0,subcategory:t.destination==="panel"?"Panel":t.area==="Court"?"Court Committee":"Mews Committee",name:t.author_name||"Member",number:String(t.author_ref||"").toUpperCase(),title:t.title||"Untitled letter",summary:t.summary||"",date:t.created_at||"",url:"panel-letters.html?id="+encodeURIComponent(t.thread_id)};
+ return {section:"Reading Room",category:LETTERS,caseStatus:t.status==="finalised"?"Closed":"In progress",replyCount:Number(t.replies)||0,subcategory:t.destination==="panel"?"Panel":t.destination==="club-committee"?"Club Committee":t.area==="Court"?"Court":"Mews",name:t.author_name||"Member",number:String(t.author_ref||"").toUpperCase(),title:t.title||"Untitled letter",summary:t.summary||"",date:t.created_at||"",url:"panel-letters.html?id="+encodeURIComponent(t.thread_id)};
 }
 function dateLabel(value){if(!value)return "Creation date not recorded";const d=new Date(value);return Number.isNaN(d.getTime())?"Creation date not recorded":"Created "+d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});}
 function card(row,showLocation){
@@ -70,7 +78,7 @@ function render(){
    const destination=S.LIBRARY_DESTINATIONS.find(d=>d.label===label);
 
    if(label===LETTERS)LETTER_DESTINATIONS.forEach(sub=>{if(!subjectGroups.some(([name])=>name===sub))subjectGroups.push([sub,[]]);});
-   if(destination)S.libraryDestinationSubjects(destination.hat).map(sub=>sub.startsWith("Letters to the Committee — ")?"Letters to the Committee":sub).filter(sub=>!sub.startsWith("Letters to ")&&!(section==="Tuition & Guides"&&sub==="Manuals")).forEach(sub=>{
+   if(destination)S.libraryDestinationSubjects(destination.hat).filter(sub=>!sub.startsWith("Letters to ")&&!(section==="Tuition & Guides"&&sub==="Manuals")).forEach(sub=>{
     if(!subjectGroups.some(([name])=>S.slug(name)===S.slug(sub)))subjectGroups.push([sub,[]]);
    });
    subjectGroups.sort(([a],[b])=>compare(a,b));
@@ -78,7 +86,8 @@ function render(){
     const cards=titleOrder(rows).map(row=>card(row,false)).join("");
     return sub?heading(sub,rows,cards||'<p class="work-index-empty">No published work yet.</p>',5,"work-index-subcategory"):cards;
    }).join("");
-   return heading(label,items,subcategories||'<p class="work-index-empty">No published work yet.</p>',4,"work-index-category",label===LETTERS?"writer":destination?.hat||"");
+   const guideLinks=label===ROLE_GUIDES?RESTRUCTURED_GUIDES.map(([title,id])=>'<article class="work-synopsis"><h5><a href="role-guide.html?role='+id+'">'+esc(title)+'</a></h5></article>').join(""):"";
+   return heading(label,items,(guideLinks+subcategories)||'<p class="work-index-empty">No published work yet.</p>',4,"work-index-category",label===LETTERS?"writer":destination?.hat||"");
   }).join("");
   return heading(section,own,categories||'<p class="work-index-empty">No published work yet.</p>',3,"work-index-section");
  }).join("");

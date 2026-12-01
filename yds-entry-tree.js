@@ -9,15 +9,15 @@ global.SanctuaryYdsEntryTree={mount({root,choices,roles,activityScopes,residentR
  const caps=[...choices];
  // Letters are a universal member facility, even before a publishing name is set.
  if(!caps.some(h=>h.key==='writer'))caps.push({...S.PRODUCTION_HATS.find(h=>h.key==='writer'),lettersOnly:true});
- const isLetter=hat=>hat?.key==='writer'&&['letter-to-panel','letter-to-committee'].includes(state.subject);
- const letterSecretary=()=>'the Letters to Committees and Panel Editor';
+ const isLetter=hat=>hat?.key==='writer'&&['letter-to-panel','letter-to-committee','letter-to-club-committee'].includes(state.subject);
+ const letterSecretary=()=>'the Letters Editor';
  const state={hat:'',subject:'',subdivision:'',destination:'',stream:'',kind:''};
  const getHat=()=>caps.find(h=>h.key===state.hat);
  const label=hat=>labels[hat.key]||hat.label;
  function subjects(hat){return S.hatSubjects(hat,hat.key==='activity'?activityScopes:undefined,roles).filter(([key])=>!hat.lettersOnly||key!=='articles-stories');}
  function clearFrom(key){const keys=['hat','subject','subdivision','destination','stream','kind'];keys.slice(keys.indexOf(key)).forEach(k=>state[k]='');}
  function destinations(hat){
-  if(isLetter(hat))return [{key:'information',label:'Reading Room',icon:'reading-room',hint:letterSecretary().replace(/^the /,'The ')+' reviews and may edit your letter and replies before publication.'}];
+  if(isLetter(hat))return [{key:'information',label:'Reading Room',icon:'reading-room',hint:letterSecretary().replace(/^the /,'The ')+' reviews the opening letter before publication.'}];
   const values=[{key:'calendar',label:'Calendar',icon:'calendar',hint:'Enter the event details and go to your canvas to create your Poster/Notice.'},
    {key:'information',label:hat.key==='artist'?'Gallery':'Reading Room',icon:'reading-room',hint:hat.key==='artist'?'Submit your artwork to the Curator for consideration.':hat.key==='writer'?'Submit your writing to the Literary Editor for publication under your name or pseudonym.':'Share general information on the corresponding Library shelf.'}];
   if(['artist','writer'].includes(hat.key))values.unshift({key:'private',label:'Just for you',symbol:'lock',hint:'Create for your own enjoyment and keep an editable copy. Nothing is submitted or published.'});
@@ -54,7 +54,7 @@ global.SanctuaryYdsEntryTree={mount({root,choices,roles,activityScopes,residentR
   if(complete){html+=step('Where will your work go?','','destination',destinations(hat));complete=!!state.destination;}
   if(complete&&hat.key==='artist'&&state.destination==='information'){complete=addSubject();}
   if(complete){stepNumber++;const letter=isLetter(hat);html+='<section class="entry-step"><span class="entry-number" aria-hidden="true">'+stepNumber+'</span><div class="entry-ready"><h3>Ready to begin</h3><p>'+esc(readyText(hat))+'</p><a class="btn entry-enter" href="'+esc(target(hat))+'">'+(state.destination==='calendar'?'Enter event details':letter?'Write your letter':'Open your canvas')+' <span aria-hidden="true">→</span></a></div></section>';}
-  root.innerHTML=html+'<div class="entry-review-tools"><a class="btn secondary" href="panel-letters.html?compose=1">Letter to a Committee or the Panel</a></div>';
+  root.innerHTML=html+'<div class="entry-review-tools"><a class="btn secondary" href="panel-letters.html?compose=1">Write a letter</a></div>';
  }
  root.onclick=event=>{
   const pick=event.target.closest('[data-entry-choice]');if(pick&&root.contains(pick)){

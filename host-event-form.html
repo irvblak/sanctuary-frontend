@@ -508,8 +508,8 @@ const eventMode = String(params.get("mode") || "host").toLowerCase() === "post" 
 
 const rawSource = String(params.get("source") || (eventMode === "host" ? "host" : "host")).toLowerCase();
 const datedSource = [
-  "host","activity","committee","panel","services",
-  "information-officer","website-helper","condo",
+  "host","activity","committee","panel","services","condominium",
+  "information-officer","website-helper",
   "editorial","administration","writer","artist"
 ].includes(rawSource)
   ? rawSource
@@ -746,14 +746,14 @@ function roleAllowsMode(roles){
   const allowed = {
     host:["host"],
     activity:["activity_organiser"],
-    committee:["committee_secretary","court_committee_secretary"],
+    committee:["club_committee_secretary","rap_mews_secretary","rap_court_secretary"],
     panel:["panel","residents_association","ra_chair","ra_secretary","ra_treasurer","ra_officer","panel_secretary"],
     services:["services"],
     "information-officer":["information_officer", "information_officer_general_information", "information_officer_places_to_go", "information_officer_places_to_eat", "information_officer_artisans_services", "information_officer_useful_contacts", "information_officer_manuals"],
     "website-helper":["website_helper", "website_helper_general_website_help", "website_helper_studio_help"],
-    condo:["admin_condo"],
+    condominium:["rap_mews_condo_site_officer","rap_court_condo_site_officer"],
     editorial:["copy_editor","art_editor","editor"],
-    administration:["admin_website","admin_club","admin_condo","website_custodian"],
+    administration:["admin_website","admin_club","website_custodian"],
     writer:["writer","news_contributor"],
     artist:["artist"]
   };
@@ -829,12 +829,12 @@ const SOURCE_LABELS = {
   "art-teacher":"Art Teacher",
   host:"Event Host",
   activity:"Activity Organiser",
-  committee:"Committee",
-  panel:"Residents Association",
+  committee:"Committee or RAP Secretary",
+  panel:"Residents Association Panel (RAP)",
   services:"Services"
   ,"information-officer":"Information Officer"
   ,"website-helper":"Website Helper"
-  ,condo:"Condo Admin"
+  ,condominium:"RAP — Condo/Site"
   ,editorial:"Editorial"
   ,administration:"Administration"
   ,writer:"Writer"
@@ -849,7 +849,7 @@ const SOURCE_TITLES = {
   services:"Prepare dated Service information"
   ,"information-officer":"Prepare dated Club information"
   ,"website-helper":"Prepare dated website information"
-  ,condo:"Prepare dated condominium information"
+  ,condominium:"Prepare dated condominium information"
   ,editorial:"Prepare dated editorial information"
   ,administration:"Prepare dated administration information"
   ,writer:"Prepare dated Writer information"
@@ -859,7 +859,9 @@ const SOURCE_TITLES = {
 const SOURCE_GUIDES = {
   host:"event-host",
   activity:"activity-organiser",
-  committee:"club-publications",
+  committee:scopeId==="club-committee"?"club-publications":"residents-association-panel",
+  condominium:"residents-association-panel",
+  administration:"club-admin",
   panel:"residents-association-panel",
   services:"services"
 };

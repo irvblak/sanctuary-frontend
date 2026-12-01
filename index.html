@@ -244,6 +244,14 @@
       .hero[data-illustration="christmas"] .christmas-motion { display: none !important; }
     }
 
+
+    body:has(.hero[data-illustration="christmas"]) .home-session-controls {
+      position: fixed;
+      top: .75rem;
+      right: .75rem;
+      z-index: 10000;
+    }
+
 </style>
 </head>
 
@@ -751,8 +759,9 @@
       // The access-code visit and the authenticated resident session expire independently.
       clearAccessCodeVisit();
 
-      logoutLink.style.display =
-        "none";
+      logoutLink.style.display = sessionStorage.getItem("authToken")
+        ? "inline-flex"
+        : "none";
     }
   </script>
 

@@ -29,10 +29,13 @@
   }
 
   if (choice) {
-    choice.value = preference;
+    const isButton = choice.tagName === "BUTTON";
+    if (!isButton) choice.value = preference;
     choice.hidden = false;
-    choice.addEventListener("change", () => {
-      preference = choice.value;
+    choice.addEventListener(isButton ? "click" : "change", () => {
+      preference = isButton
+        ? (hero.dataset.illustration === "christmas" ? "clubhouse" : "christmas")
+        : choice.value;
       renderIllustration();
       try {
         if (preference) localStorage.setItem(preferenceKey, preference);

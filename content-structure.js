@@ -6,6 +6,8 @@
     ["gardening","Gardening"],["mahjong","Mahjong"],["quiz","Quiz"],["raconteurs","Raconteurs"],
     ["rummikub","Rummikub"],["spa","Spa"],["table-tennis","Table Tennis"],["walking-group","Walking Group"]
   ];
+  const activityAliases = new Map();
+  let activityRequest;
   const ACTIVITY_SUBCATEGORIES={spa:[["ladies","Ladies"],["gentlemen","Gentlemen"]]};
   const SECTIONS=[
     {key:"letters-to-panel",title:"Letters to the Panel",hat:"Member",icon:"✉",libraryDescription:"Opening letters to the Panel are independently reviewed by the Letters Editor."},
@@ -88,6 +90,7 @@
     const section=originalSection(item),role=String(item?.acting_role||canvas.acting_role||"");
     const mode=slug(item?.mode||canvas.mode);
     const rawSection=slug(canvas.section||canvas.department||item?.section||item?.department||item?.category);
+    if(section==="club-activities")return activitySubject(scope);
     if(section==="committee-news-information")return "";
     if(["committee","club-publications"].includes(mode)||ALIASES[rawSection]==="committee-news-information"||rawSection==="committee-news-information"){
       return slug(scope)==="court"||["court_committee_secretary","rap_court_secretary"].includes(role)?"Court":"Mews";
@@ -138,7 +141,45 @@
   ];
   const INFORMATION_OFFICER_SUBJECT_ROLES={"general-information": "information_officer_general_information", "places-to-go": "information_officer_places_to_go", "places-to-eat": "information_officer_places_to_eat", "artisans-services": "information_officer_artisans_services", "useful-contacts": "information_officer_useful_contacts", "manuals": "information_officer_manuals"};
   const WEBSITE_HELPER_SUBJECT_ROLES={"general-website-help": "website_helper_general_website_help", "studio-help": "website_helper_studio_help"};
-  const ACTIVITY_APPOINTMENT_SCOPES=ACTIVITIES.flatMap(([key,label])=>[[key,key==="spa"?"Spa — all groups":label],...(ACTIVITY_SUBCATEGORIES[key]||[]).map(([sub,name])=>[key+"-"+sub,label+" — "+name])]);
+  function appointmentScopes() {
+    return ACTIVITIES.flatMap(([key,label])=>{
+      const groups=ACTIVITY_SUBCATEGORIES[key]||[];
+      return [[key,groups.length?label+" — all groups":label],
+        ...groups.map(([sub,name])=>[key+"-"+sub,label+" — "+name])];
+    });
+  }
+  const ACTIVITY_APPOINTMENT_SCOPES=appointmentScopes();
+  function setActivityCatalog(activities) {
+    if(!Array.isArray(activities)||!activities.length)throw new Error("Club Activities could not be loaded.");
+    ACTIVITIES.splice(0, ACTIVITIES.length, ...activities.map(({key,name})=>[key,name]));
+    ACTIVITY_APPOINTMENT_SCOPES.splice(0, ACTIVITY_APPOINTMENT_SCOPES.length, ...appointmentScopes());
+    activityAliases.clear();
+    for(const {key,name,previous_names} of activities){
+      const names=[key,name,...previous_names];
+      if(key==="art-club")names.push("art-group");
+      for(const alias of names){
+        activityAliases.set(slug(alias),name);
+        for(const [division,label] of ACTIVITY_SUBCATEGORIES[key]||[]){
+          const current=name+" — "+label;
+          activityAliases.set(slug(alias+"-"+division),current);
+          activityAliases.set(slug(alias+" — "+label),current);
+        }
+      }
+    }
+  }
+  function loadActivityCatalog() {
+    activityRequest ??= fetch("https://sanctuary-backend-8iqc.onrender.com/api/club-activities",{
+      cache:"no-store",signal:global.AbortSignal?.timeout?.(5000)
+    }).then(async response=>{
+      if(!response.ok)throw new Error("Club Activities could not be loaded.");
+      const {activities}=await response.json();
+      setActivityCatalog(activities);
+    }).catch(()=>false);
+    return activityRequest;
+  }
+  function activitySubject(subject) {
+    return activityAliases.get(slug(subject))||subject;
+  }
   function hatSubjects(hat,assignedActivities,assignedRoles){
     if(hat.key==="activity")return ACTIVITIES.filter(([key])=>!assignedActivities||assignedActivities.includes(key)||(ACTIVITY_SUBCATEGORIES[key]||[]).some(([sub])=>assignedActivities.includes(key+"-"+sub)));
     return (hat.fixedSubcategories||[]).filter(([key])=>!assignedRoles||!hat.subjectRoles||hat.subjectRoles[key]?.some(role=>assignedRoles.includes(role)));
@@ -218,7 +259,7 @@
     if(role.startsWith("website_helper_"))return "website-helper";
     return PRODUCTION_HATS.find(h=>h.roles.includes(role))?.key||"";
   }
-  global.SanctuaryContentStructure={roleFamilyForRole,INFORMATION_OFFICER_SUBJECT_ROLES,WEBSITE_HELPER_SUBJECT_ROLES,LIBRARY_DESTINATIONS,libraryDestination,libraryDestinationSubjects,publicationShelfSubject,isManualPublication,REGISTER_GROUPS,PRODUCTION_HATS,hatSubjects,hatSubdivision,libraryTarget,creationTarget,publicationLearningStream,publicationHatKey,ACTIVITIES,ACTIVITY_APPOINTMENT_SCOPES,ACTIVITY_SUBCATEGORIES,SECTIONS,ALIASES,slug,publicationSection,publicationCollection,publicationSubcategory,publicationWorkKind};
+  global.SanctuaryContentStructure={loadActivityCatalog,setActivityCatalog,activitySubject,roleFamilyForRole,INFORMATION_OFFICER_SUBJECT_ROLES,WEBSITE_HELPER_SUBJECT_ROLES,LIBRARY_DESTINATIONS,libraryDestination,libraryDestinationSubjects,publicationShelfSubject,isManualPublication,REGISTER_GROUPS,PRODUCTION_HATS,hatSubjects,hatSubdivision,libraryTarget,creationTarget,publicationLearningStream,publicationHatKey,ACTIVITIES,ACTIVITY_APPOINTMENT_SCOPES,ACTIVITY_SUBCATEGORIES,SECTIONS,ALIASES,slug,publicationSection,publicationCollection,publicationSubcategory,publicationWorkKind};
 })(window);
 
 

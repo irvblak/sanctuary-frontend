@@ -687,7 +687,7 @@
   </section>
 </main>
 
-<script src="content-structure.js?v=RAP_ROLES_20261201"></script>
+<script src="content-structure.js?v=CLUB_ACTIVITIES_20261203"></script>
 <script>
   const BACKEND = "https://sanctuary-backend-8iqc.onrender.com";
 
@@ -1203,7 +1203,7 @@
   }
 
 
-  const ACTIVITY_SCOPE_LABELS = {...Object.fromEntries(SanctuaryContentStructure.ACTIVITY_APPOINTMENT_SCOPES),"art-group":"Art Club"};
+  const activityCatalogReady = SanctuaryContentStructure.loadActivityCatalog();
 
 
   const HELPER_SCOPE_LABELS = {
@@ -1441,7 +1441,7 @@
       if (scopes.length){
         const scopeLabels =
           scopes.map(scope =>
-            ACTIVITY_SCOPE_LABELS[scope] ||
+            SanctuaryContentStructure.ACTIVITY_APPOINTMENT_SCOPES.find(([key])=>key===(scope==="art-group"?"art-club":scope))?.[1] ||
             scope
               .replace(/-/g," ")
               .replace(
@@ -1872,7 +1872,7 @@
   async function loadExistingFor(memberId){
     const lookupId = ++latestLookupId;
 
-    const backendResidents = await fetchExistingFromBackend(memberId);
+    const [backendResidents] = await Promise.all([fetchExistingFromBackend(memberId),activityCatalogReady]);
     if (lookupId !== latestLookupId) return;
 
     if (backendResidents.length){

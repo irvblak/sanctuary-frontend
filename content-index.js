@@ -1,12 +1,14 @@
-(function(){
+(async function(){
 "use strict";
 const API="https://sanctuary-backend-8iqc.onrender.com",S=window.SanctuaryContentStructure,params=new URLSearchParams(location.search);
+await S.loadActivityCatalog();
 const hashSection=location.hash.slice(1),requestedSection=params.get("section")||(S.SECTIONS.some(section=>section.key===hashSection)?hashSection:"");
 const hatKey=params.get("hat")||"",requestedSubject=params.get("subject")||"";
 const historicArea=requestedSection==="committee-news-information"&&["mews","court"].includes(S.slug(requestedSubject));
 const historicCondo=requestedSection==="administration"&&S.slug(requestedSubject)==="condo-admin";
 const selectedSection=historicArea||historicCondo?"residents-association-news-information":requestedSection;
-const subject=historicCondo?"Condominium archive":requestedSubject;
+const subject=historicCondo?"Condominium archive":
+ selectedSection==="club-activities"||hatKey==="activity"?S.activitySubject(requestedSubject):requestedSubject;
 const list=document.getElementById("sections"),directory=document.getElementById("contentDirectory"),status=document.getElementById("status"),heading=document.querySelector(".intro h1"),intro=document.querySelector(".intro p");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-GB")};

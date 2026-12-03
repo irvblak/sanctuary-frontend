@@ -101,7 +101,10 @@ root.querySelectorAll("[data-work-expand]").forEach(button=>button.addEventListe
  (view==="category"?categoryRoot:memberRoot).querySelectorAll("details").forEach(details=>details.open=button.dataset.workExpand==="true");
 }));
 async function read(path){const response=await fetch(API+path,{cache:"no-store",headers:{Accept:"application/json"}});const data=await response.json();if(!response.ok||data.success===false)throw Error(path);return data;}
-Promise.allSettled([read("/api/library-publications"),read("/api/panel-letters")]).then(results=>{
+Promise.allSettled([
+ read("/api/library-publications"),read("/api/panel-letters"),S.loadActivityCatalog()
+]).then(([publications,letters])=>{
+ const results=[publications,letters];
  const errors=[];
  results.forEach((result,i)=>{
   if(result.status==="fulfilled"){

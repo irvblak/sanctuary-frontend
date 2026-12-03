@@ -25,3 +25,25 @@ for(const [search,expected]of[['?entry=1',0],['',1]]){
 }
 assert(fs.readFileSync('members-info.html','utf8').includes('href="your-design-studio.html?entry=1"'));
 console.log('Fresh Hub entry shows the gate; matching Canvas return resumes; changed or unconfirmed identity cannot restore.');
+
+const activityContext = {window:{}, clean:value=>String(value||'').trim(), URLSearchParams};
+vm.runInNewContext(fs.readFileSync('content-structure.js','utf8'),activityContext);
+const structure = activityContext.window.SanctuaryContentStructure;
+const activities = Array.from(structure.ACTIVITIES, ([key,name])=>({key,name,previous_names:[]}));
+const fictionalKey = 'activity-fictional';
+activities.push({key:fictionalKey,name:'Fictional Chess Club',previous_names:['Fictional Chess']});
+structure.setActivityCatalog(activities);
+activityContext.ACTIVITY_SCOPE_LABELS = Object.fromEntries(structure.ACTIVITY_APPOINTMENT_SCOPES);
+const scopeStart = source.indexOf('      function cleanActivityScope(');
+const scopeEnd = source.indexOf('      function extractActivityScopes(',scopeStart);
+assert(scopeStart>=0&&scopeEnd>scopeStart);
+vm.runInNewContext(source.slice(scopeStart,scopeEnd),activityContext);
+assert.equal(activityContext.cleanActivityScope(fictionalKey),fictionalKey);
+assert.equal(activityContext.cleanActivityScope('art-group'),'art-club');
+assert.equal(activityContext.cleanActivityScope('unregistered'),'');
+const activityHat = structure.PRODUCTION_HATS.find(hat=>hat.key==='activity');
+assert.equal(structure.hatSubjects(activityHat,[fictionalKey]).length,1);
+assert.equal(structure.hatSubjects(activityHat,[fictionalKey])[0][1],'Fictional Chess Club');
+assert.equal(structure.publicationSubcategory({
+ section:'club-activities', mode:'activity', tertiary_category:'Fictional Chess'
+}),'Fictional Chess Club');

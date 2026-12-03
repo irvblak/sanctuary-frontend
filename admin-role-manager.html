@@ -214,7 +214,8 @@
       color:#475467;
     }
 
-    input{
+    input,
+    #activityCatalogChoice{
       width:100%;
       padding:.72rem .78rem;
       border:1px solid #cfd8e3;
@@ -493,7 +494,7 @@
     .rap-area{min-inline-size:0; margin:12px 0 0}
     .rap-area legend{font-weight:700}
   </style>
-<script src="content-structure.js?v=RAP_ROLES_20261201"></script>
+<script src="content-structure.js?v=CLUB_ACTIVITIES_20261203"></script>
 <link rel="stylesheet" href="role-family-colours.css?v=20261027"></head>
 
 <body>
@@ -541,6 +542,26 @@
           Select a result to open that member’s role record.
         </div>
         <div class="list search-results hidden" id="memberSearchResults" aria-live="polite"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Club Activities</h2>
+        <form id="activityCatalogForm">
+          <div class="row">
+            <div class="field">
+              <label for="activityCatalogChoice">Activity</label>
+              <select id="activityCatalogChoice"><option value="">Add a new activity</option></select>
+            </div>
+            <div class="field">
+              <label for="activityCatalogName">Activity name</label>
+              <input id="activityCatalogName" required maxlength="80">
+            </div>
+            <div class="actions-left">
+              <button id="activityCatalogSave" class="btn primary" disabled>Save activity</button>
+            </div>
+          </div>
+          <p id="activityCatalogStatus" role="status"></p>
+        </form>
       </div>
 
       <div class="panel">
@@ -912,6 +933,65 @@
     let selectedResident = null;
 
     const ACTIVITY_SCOPES = SanctuaryContentStructure.ACTIVITY_APPOINTMENT_SCOPES;
+    const activityCatalogChoice = $("activityCatalogChoice");
+    const activityCatalogName = $("activityCatalogName");
+    const activityCatalogSave = $("activityCatalogSave");
+    const activityCatalogStatus = $("activityCatalogStatus");
+    let activityCatalogLoaded = false;
+
+    function renderActivityChoices(key = ""){
+      activityCatalogChoice.replaceChildren(new Option("Add a new activity",""));
+      for(const [id,name] of SanctuaryContentStructure.ACTIVITIES){
+        activityCatalogChoice.add(new Option(name,id));
+      }
+      activityCatalogChoice.value = key;
+      activityCatalogName.value = key ? activityCatalogChoice.selectedOptions[0].text : "";
+    }
+
+    activityCatalogChoice.addEventListener("change",()=>{
+      activityCatalogName.value = activityCatalogChoice.value ? activityCatalogChoice.selectedOptions[0].text : "";
+      activityCatalogStatus.textContent = "";
+    });
+
+    $("activityCatalogForm").addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(activityCatalogSave.disabled)return;
+      const key = activityCatalogChoice.value;
+      activityCatalogSave.disabled = true;
+      activityCatalogChoice.disabled = true;
+      activityCatalogName.disabled = true;
+      try{
+        const data = await getJson(`${BACKEND_URL}/api/admin/club-activities`,{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Authorization":`Bearer ${adminToken}`},
+          body:JSON.stringify({
+            key:key||null,
+            name:activityCatalogName.value,
+            previous_name:key ? activityCatalogChoice.selectedOptions[0].text : null
+          })
+        });
+        const scopes = selectedActivityScopes();
+        SanctuaryContentStructure.setActivityCatalog(data.activities);
+        renderActivityChoices(key);
+        buildActivityScopeGrid();
+        setSelectedActivityScopes(scopes);
+        updateActivityPanel();
+        renderRoleHoldersList();
+        renderMemberSearch();
+        if(selectedResident){
+          currentRolesEl.value = displayRoles(
+            rolesFor(selectedResident),activityScopesFor(selectedResident),helperScopesFor(selectedResident)
+          );
+        }
+        activityCatalogStatus.textContent = key ? "Activity name saved." : "Activity added.";
+      }catch(error){
+        activityCatalogStatus.textContent = error.message;
+      }finally{
+        activityCatalogSave.disabled = false;
+        activityCatalogChoice.disabled = false;
+        activityCatalogName.disabled = false;
+      }
+    });
 
     const HELPER_SCOPES = [
       ["general_website_help", "General Website Help"],
@@ -1072,6 +1152,11 @@
         : [];
     }
 
+    function normaliseActivityScope(value){
+      const key = String(value).trim().toLowerCase();
+      return key === "art-group" ? "art-club" : key;
+    }
+
     function activityScopesFor(obj){
       const raw =
         obj?.activity_scopes ??
@@ -1082,13 +1167,13 @@
 
       if(Array.isArray(raw)){
         return [...new Set(
-          raw.map(x => String(x).trim().toLowerCase()).filter(Boolean)
+          raw.map(normaliseActivityScope).filter(Boolean)
         )];
       }
 
       if(typeof raw === "string" && raw.trim()){
         return [...new Set(
-          raw.split(",").map(x => x.trim().toLowerCase()).filter(Boolean)
+          raw.split(",").map(normaliseActivityScope).filter(Boolean)
         )];
       }
 
@@ -1250,6 +1335,7 @@
       ACTIVITY_SCOPES.forEach(([key,label]) => {
         const item = document.createElement("label");
         item.className = "scopeBox";
+        item.dataset.roleFamily = "activity";
         item.innerHTML = `
           <input type="checkbox" data-activity-scope="${escapeHtml(key)}" />
           <span>${escapeHtml(label)}</span>
@@ -1843,6 +1929,10 @@
         }
 
         const roles = selectedRoles();
+        if(!activityCatalogLoaded && (roles.includes("activity_organiser") || rolesFor(selectedResident).includes("activity_organiser"))){
+          showBox(errBox,"Club Activities could not be loaded. Reload before changing an organiser’s roles.");
+          return;
+        }
         const activityScopes = selectedActivityScopes();
         const helperScopes = selectedHelperScopes();
 
@@ -1945,17 +2035,24 @@
       }
     });
 
-    buildActivityScopeGrid();
-    buildWebsiteHelperScopeGrid();
-    SanctuaryContentStructure.REGISTER_GROUPS.forEach(group=>group.roles.forEach(([role,,id])=>{
-      const box=document.getElementById(id)?.closest(".roleBox");
-      if(box)box.dataset.roleFamily=SanctuaryContentStructure.roleFamilyForRole(role);
-    }));
-    document.querySelectorAll("[data-helper-scope]").forEach(input=>input.closest(".scopeBox").dataset.roleFamily="website-helper");
-    document.querySelectorAll("[data-activity-scope]").forEach(input=>input.closest(".scopeBox").dataset.roleFamily="activity");
-    initRoleAccordions();
-    resetSelection();
-    loadMembers();
+    async function initialiseRoleManager(){
+      const result = await SanctuaryContentStructure.loadActivityCatalog();
+      renderActivityChoices();
+      activityCatalogLoaded = result !== false;
+      activityCatalogSave.disabled = !activityCatalogLoaded;
+      if(result === false)activityCatalogStatus.textContent = "Club Activities could not be loaded. Reload to try again.";
+      buildActivityScopeGrid();
+      buildWebsiteHelperScopeGrid();
+      SanctuaryContentStructure.REGISTER_GROUPS.forEach(group=>group.roles.forEach(([role,,id])=>{
+        const box=document.getElementById(id)?.closest(".roleBox");
+        if(box)box.dataset.roleFamily=SanctuaryContentStructure.roleFamilyForRole(role);
+      }));
+      document.querySelectorAll("[data-helper-scope]").forEach(input=>input.closest(".scopeBox").dataset.roleFamily="website-helper");
+      initRoleAccordions();
+      resetSelection();
+      loadMembers();
+    }
+    initialiseRoleManager();
   </script>
 </body>
 </html>

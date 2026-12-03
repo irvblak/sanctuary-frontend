@@ -100,18 +100,35 @@
     .home-logout-button:hover{background:#003366;border-color:#003366;color:#fff}
     .home-logout-button:focus-visible{outline:3px solid #123a78;outline-offset:3px}
 
-    #visitor-illustration {
-      box-sizing: border-box;
-      min-height: 36px;
-      max-width: 9rem;
-      padding: .3rem .5rem;
-      border: 1px solid #c6d7e5;
-      border-radius: .6rem;
-      background: #fff;
-      color: #001f4d;
-      font: inherit;
-      font-size: .875rem;
+    .right-panel {
+      position: relative;
+      padding-bottom: 5.5rem;
     }
+
+    #visitor-illustration {
+      position: absolute;
+      inset: auto 0 1rem;
+      margin-inline: auto;
+      box-sizing: border-box;
+      inline-size: max-content;
+      max-inline-size: calc(100% - 1rem);
+      min-height: 54px;
+      padding: .45rem .7rem;
+      border: 2px solid #f5d58a;
+      border-radius: .85rem;
+      background: #8b1830;
+      color: #fffaf0;
+      box-shadow: 0 3px 8px #54132640;
+      font: 700 1.3rem/1.2 system-ui, sans-serif;
+      cursor: pointer;
+    }
+    #visitor-illustration:hover { background: #6f1226; }
+    #visitor-illustration:focus-visible {
+      outline: 3px solid #185a3c;
+      outline-offset: 3px;
+    }
+    .illustration-snowflake { color: #ffe2a3; }
+
     #front-page-settings {
       max-width: 42rem;
       margin: 1rem auto 4rem;
@@ -202,6 +219,17 @@
       .site-footer{box-sizing:border-box;padding:0 1rem;background:rgba(255,255,255,.88);bottom:3.2rem;}
     }
 
+
+    @media (max-width: 900px) {
+      .hero-panel.right-panel { display: contents; }
+      .right-panel > .panel-message { display: none; }
+      #visitor-illustration {
+        position: fixed;
+        inset: auto auto .55rem .55rem;
+        max-inline-size: calc(100% - 11rem);
+        z-index: 9999;
+      }
+    }
 
     /* Christmas spirit: decorative, contained and independently switchable. */
     .christmas-ghost, .christmas-motion { display: none; }
@@ -384,10 +412,7 @@
     </section>
 
     <!-- RIGHT PANEL -->
-    <div class="hero-panel" style="position:relative;">
-
-
-
+    <div class="hero-panel right-panel">
       <div class="panel-message">
         <p>
           <em>
@@ -396,6 +421,11 @@
           </em>
         </p>
       </div>
+
+      <button id="visitor-illustration" type="button" aria-label="Click me — switch front-page illustration" hidden>
+        <span class="illustration-snowflake" aria-hidden="true">❄</span>
+        Click me
+      </button>
 
     </div>
 
@@ -815,7 +845,6 @@
       z-index:9999;
     "
   >
-    <button id="visitor-illustration" type="button" aria-label="Click me — switch front-page illustration" hidden>Click me</button>
     <a
       href="service-access.html"
       aria-label="Service access"

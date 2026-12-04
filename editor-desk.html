@@ -40,6 +40,7 @@
     </section>
   </main>
   <dialog id="returnDialog"><div class="dialog-inner"><h2>Return for reworking</h2><p>Please give the member a short note explaining what you would like them to look at.</p><textarea id="returnNote" placeholder="Editor’s note"></textarea><div class="dialog-actions"><button class="btn secondary" id="cancelReturn" type="button">Cancel</button><button class="btn return" id="confirmReturn" type="button">Return to Member</button></div></div></dialog>
+<script src="vault-canvas-handoff.js?v=1"></script>
 <script>
 (() => {
   "use strict";
@@ -53,7 +54,7 @@
   function workLabel(item){const type=String(item.work_type||item.hat||"").toLowerCase();if(type.includes("artist")||type==="art")return"Art";if(type.includes("writer")||type==="writing")return"Writing";return item.work_type||item.hat||"Submitted work"}
   function render(){status.textContent=items.length?`${items.length} item${items.length===1?"":"s"} awaiting attention.`:"Nothing is waiting for attention at present.";if(!items.length){grid.innerHTML='<div class="empty">The desk is clear.</div>';return}grid.innerHTML=items.map(item=>`<article class="work"><h3>${esc(item.title||"Untitled work")}</h3><div class="badge">${esc(workLabel(item))}</div><p class="meta">From: ${esc(item.owner_resident_id||item.owner_member_id||"Member")}</p><p class="meta">Submitted: ${esc(niceDate(item.submitted_at||item.updated_at))}</p><div class="actions"><button class="btn secondary open-work" data-id="${esc(item.work_id)}">Open Work</button><button class="btn publish-work" data-id="${esc(item.work_id)}">Approve &amp; Publish</button><button class="btn return return-work" data-id="${esc(item.work_id)}">Return for Reworking</button></div></article>`).join("")}
   async function load(){await window.SanctuaryContentAccess?.ready;try{const data=await api("/api/editor/vault");items=Array.isArray(data.items)?data.items:[];render()}catch(err){status.textContent=err.message||"The Editor’s Desk could not be opened.";grid.innerHTML=""}}
-  async function openWork(id){try{status.textContent="Opening submitted work…";const data=await api("/api/vault/"+encodeURIComponent(id));sessionStorage.setItem("sanctuaryVaultOpenWork",JSON.stringify(data.item));sessionStorage.setItem("sanctuaryEditorReviewWork",id);window.location.href="design-studio-canvas.html?review="+encodeURIComponent(id)}catch(err){status.textContent=err.message}}
+  async function openWork(id){try{status.textContent="Opening submitted work…";const data=await api("/api/vault/"+encodeURIComponent(id));await SanctuaryVaultCanvasHandoff.stage(id,data.item);sessionStorage.setItem("sanctuaryEditorReviewWork",id);window.location.href="design-studio-canvas.html?review="+encodeURIComponent(id)}catch(err){status.textContent=err.message}}
   async function publishWork(id){if(!confirm("Approve this work for publication?"))return;try{await api("/api/editor/vault/"+encodeURIComponent(id)+"/publish",{method:"POST"});await load()}catch(err){alert(err.message)}}
   function askReturn(id){returningId=id;returnNote.value="";returnDialog.showModal();setTimeout(()=>returnNote.focus(),0)}
   cancelReturn.addEventListener("click",()=>{returningId="";returnDialog.close()});

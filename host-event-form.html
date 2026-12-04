@@ -500,6 +500,7 @@
     </form>
   </main>
 
+<script src="vault-canvas-handoff.js?v=1"></script>
 <script>
 const API_BASE = "https://sanctuary-backend-8iqc.onrender.com";
 
@@ -519,31 +520,6 @@ const actingRole = String(params.get("acting_role") || "").toLowerCase();
 const scopeId = String(params.get("scope") || "").trim();
 const scopeName = String(params.get("scope_name") || "").trim();
 const editVaultId = String(params.get("vault") || "").trim();
-function vaultCache(){
-  return new Promise((resolve,reject)=>{
-    const request=indexedDB.open("sanctuaryStudioCache",1);
-    request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("canvases"))request.result.createObjectStore("canvases")};
-    request.onsuccess=()=>resolve(request.result);
-    request.onerror=()=>reject(request.error||new Error("Canvas cache could not be opened."));
-  });
-}
-async function cacheCanvasState(id,state){
-  const db=await vaultCache();
-  await new Promise((resolve,reject)=>{
-    const tx=db.transaction("canvases","readwrite");
-    tx.objectStore("canvases").put(state,id);
-    tx.oncomplete=resolve;
-    tx.onerror=()=>reject(tx.error||new Error("Canvas cache could not be written."));
-  });
-  db.close();
-}
-function lightweightVaultItem(item){
-  const copy={...item,project:{...(item?.project||{})}};
-  delete copy.project.state;
-  return copy;
-}
-
-
 let editEventId = String(params.get("event_id") || "").trim();
 
 const $ = id => document.getElementById(id);
@@ -1349,7 +1325,6 @@ async function saveEvent(){
       live together.
     */
     const handoff = buildHandoff(payload,editEventId);
-    storeWip(handoff);
 
     setStatus(
       els.saveStatus,
@@ -1387,13 +1362,12 @@ async function saveEvent(){
         throw new Error(vaultData.message || "The published Notice could not be loaded from My Vault.");
       }
       const vaultItem = vaultData.item || {};
-      if(vaultItem.project?.state){
-        await cacheCanvasState(editVaultId,vaultItem.project.state);
-      }
-      sessionStorage.setItem("sanctuaryVaultOpenWork",JSON.stringify(lightweightVaultItem(vaultItem)));
+      await SanctuaryVaultCanvasHandoff.stage(editVaultId,vaultItem);
+      if(vaultItem.project?.state)delete handoff.event_payload.canvas_data;
       sessionStorage.setItem("sanctuaryCurrentVaultWorkId",editVaultId);
     }
 
+    storeWip(handoff);
     window.setTimeout(()=>{
       location.href = `design-studio-canvas.html?${canvasParams.toString()}`;
     },250);

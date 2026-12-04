@@ -953,7 +953,7 @@
         };
       });
     }
-    const CACHED_VAULT_STATE_PROMISE=loadCachedVaultState(PAGE_PARAMS.get("vault")||"");
+    const CACHED_VAULT_STATE_PROMISE=loadCachedVaultState(PAGE_PARAMS.get("vault")||PAGE_PARAMS.get("review")||"");
     const FUN_MODE=["write","create"].includes((PAGE_PARAMS.get("fun")||"").toLowerCase()) ? (PAGE_PARAMS.get("fun")||"").toLowerCase() : "";
     const IS_FUN_MODE=Boolean(FUN_MODE);
     const IS_VAULT_OPEN=Boolean(PAGE_PARAMS.get("vault"));
@@ -3728,15 +3728,13 @@ if(!(PAGE_PARAMS.get("admin")==="1" && noticeAdminToken())&&!schEventHandoff&&(!
           if(vaultOpen.work_id)sessionStorage.setItem("sanctuaryCurrentVaultWorkId",vaultOpen.work_id);
         }else if(project?.format==="sanctuary-yds"&&vaultOpen.work_id){
           sessionStorage.setItem("sanctuaryCurrentVaultWorkId",vaultOpen.work_id);
-          CACHED_VAULT_STATE_PROMISE.then(state=>{
-            if(!state)return;
-            try{
-              restoreState(JSON.stringify(state));
-              configurePublishingButton();
-            }catch(err){
-              console.error("The large Vault canvas could not be restored",err);
-            }
-          });
+          const state=await CACHED_VAULT_STATE_PROMISE;
+          if(state)restoreState(JSON.stringify(state));
+          else{
+            modeIntro.textContent="This saved canvas could not be opened. Return to your Vault or review desk and open it again.";
+            document.getElementById("creativeWorkspace")?.setAttribute("inert","");
+            return;
+          }
         }
       }
     }catch(err){console.error("Vault work could not be restored",err);}

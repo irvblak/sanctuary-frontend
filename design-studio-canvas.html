@@ -1363,6 +1363,24 @@
         }
       }));
     }
+    function renderDrawingImages(pageClone){
+      pageClone.querySelectorAll('.canvas-item[data-kind="drawing"]').forEach(item=>{
+        const canvas=item.querySelector(".drawing-surface");
+        const source=item.dataset.drawingData;
+        if(!canvas||!source)return;
+
+        const image=document.createElement("img");
+        image.alt="Drawing";
+        image.src=source;
+        image.style.width="100%";
+        image.style.height="100%";
+        image.style.objectFit="contain";
+        image.style.display="block";
+        canvas.replaceWith(image);
+        delete item.dataset.drawingData;
+      });
+    }
+
     function snapshotState(){
       syncDrawingData();
       return JSON.stringify({html:creativePages.innerHTML,currentPageIndex,orientation:orientationSelect.value,pageNumbers:pageNumbersCheck.checked,numberFirst:numberFirstPageCheck.checked,numberPosition:pageNumberPosition.value,zCounter,workName:clean(workNameInput?.value||""),tertiaryCategory:PUBLICATION_TERTIARY,classroom:PUBLICATION_CLASSROOM,learningType:PUBLICATION_LEARNING_TYPE,learningStream:PUBLICATION_LEARNING_STREAM});
@@ -2322,25 +2340,7 @@
         });
         clone.querySelectorAll(".drag-handle,.resize-handle,.canvas-guide,.canvas-safe-area,.canvas-empty-hint").forEach(el=>el.remove());
 
-        const originals=[...page.querySelectorAll('.canvas-item[data-kind="drawing"]')];
-        const drawings=[...clone.querySelectorAll('.canvas-item[data-kind="drawing"]')];
-        drawings.forEach((item,i)=>{
-          const originalCanvas=originals[i]?.querySelector(".drawing-surface");
-          const clonedCanvas=item.querySelector(".drawing-surface");
-          if(!clonedCanvas)return;
-          const img=document.createElement("img");
-          img.alt="Drawing";
-          try{
-            img.src=originalCanvas?originalCanvas.toDataURL("image/png"):(item.dataset.drawingData||"");
-          }catch(_){
-            img.src=item.dataset.drawingData||"";
-          }
-          img.style.width="100%";
-          img.style.height="100%";
-          img.style.objectFit="contain";
-          img.style.display="block";
-          clonedCanvas.replaceWith(img);
-        });
+        renderDrawingImages(clone);
 
         clone.querySelectorAll('[contenteditable]').forEach(el=>el.removeAttribute('contenteditable'));
         return clone.outerHTML;
@@ -2702,7 +2702,30 @@ function publicationCanvasData(){
 }
 
 
-function cleanPublicationPagesHtml(){
+function prepareEventNoticeImage(original, clone){
+  const source = original.getAttribute("src")?.trim() || "";
+  if (!/^data:/i.test(source) || /^data:image\/(?:png|jpe?g|gif|webp);base64,/i.test(source)) return;
+
+  // Event Notices allow these raster formats as embedded images. Convert
+  // other images that the editor can display, without changing the draft.
+  try {
+    const canvas = document.createElement("canvas");
+    const width = original.naturalWidth;
+    const height = original.naturalHeight;
+    if (!width || !height) throw new Error("Image not decoded");
+
+    const scale = Math.min(1, 1600 / Math.max(width, height));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    canvas.getContext("2d").drawImage(original, 0, 0, canvas.width, canvas.height);
+    clone.src = canvas.toDataURL("image/png");
+  } catch {
+    throw new Error("An illustration could not be prepared for the event notice. Replace it with a PNG or JPEG, then try again.");
+  }
+}
+
+
+function cleanPublicationPagesHtml({eventNotice = false} = {}){
 
   syncDrawingData();
 
@@ -2745,7 +2768,12 @@ function cleanPublicationPagesHtml(){
         if (index === 0 && property === "display") return;
         clonedNodes[index].style.setProperty(property, styles.getPropertyValue(property));
       });
+      if (eventNotice && original.tagName === "IMG") {
+        prepareEventNoticeImage(original, clonedNodes[index]);
+      }
     });
+
+    renderDrawingImages(clone);
 
     clone.hidden =
       false;
@@ -2870,7 +2898,6 @@ async function publishDatedCanvas(){
   Object.assign(basePayload,{
     status:"published",workflow_status:"published",notice_published:true,yds_notice_pending:false,
     notice_title:clean(handoff.title||basePayload.title||firstUsefulText()||"Notice"),
-    notice_body_html:cleanPublicationPagesHtml(),
     notice_summary:"",
     source:handoff.source||basePayload.source||"host",
     producer_role:handoff.producer_role||basePayload.producer_role||basePayload.source,
@@ -2882,7 +2909,6 @@ async function publishDatedCanvas(){
     source_vault_work_id:sessionStorage.getItem("sanctuaryCurrentVaultWorkId")||basePayload.source_vault_work_id||"",
     canvas_data:publicationCanvasData()
   });
-  basePayload.notice_body=basePayload.notice_body_html;
 
   const originalDate=clean(basePayload.event_date||handoff.event_date||"");
   const dates=[originalDate,...additionalPublishDates()].filter(Boolean);
@@ -2894,6 +2920,8 @@ async function publishDatedCanvas(){
   if(button){button.disabled=true;button.textContent=dates.length>1?"Publishing dates…":"Publishing…";}
   const publishedIds=[];
   try{
+    basePayload.notice_body_html=cleanPublicationPagesHtml({eventNotice:true});
+    basePayload.notice_body=basePayload.notice_body_html;
     for(let index=0;index<dates.length;index++){
       const date=dates[index],useExisting=index===0&&Boolean(existingId);
       const payload=shiftEventDateFields(basePayload,date);

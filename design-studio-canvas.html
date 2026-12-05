@@ -953,18 +953,28 @@
         };
       });
     }
-    const CACHED_VAULT_STATE_PROMISE=loadCachedVaultState(PAGE_PARAMS.get("vault")||PAGE_PARAMS.get("review")||"");
+    const VAULT_WORK_ID=PAGE_PARAMS.get("vault")||"";
+    const REVIEW_WORK_ID=PAGE_PARAMS.get("review")||"";
     const FUN_MODE=["write","create"].includes((PAGE_PARAMS.get("fun")||"").toLowerCase()) ? (PAGE_PARAMS.get("fun")||"").toLowerCase() : "";
     const IS_FUN_MODE=Boolean(FUN_MODE);
-    const IS_VAULT_OPEN=Boolean(PAGE_PARAMS.get("vault"));
-    const IS_EDITOR_REVIEW=Boolean(PAGE_PARAMS.get("review"));
+    const IS_VAULT_OPEN=Boolean(VAULT_WORK_ID);
+    const IS_EDITOR_REVIEW=Boolean(REVIEW_WORK_ID);
+    const requestedWorkId=REVIEW_WORK_ID||VAULT_WORK_ID;
 
     let PENDING_VAULT_OPEN=null;
     let PENDING_VAULT_PROJECT=null;
-    try{
-      PENDING_VAULT_OPEN=JSON.parse(sessionStorage.getItem("sanctuaryVaultOpenWork")||"null");
-      PENDING_VAULT_PROJECT=PENDING_VAULT_OPEN?.project||null;
-    }catch(_){}
+    if(requestedWorkId){
+      try{
+        const handoff=JSON.parse(sessionStorage.getItem("sanctuaryVaultOpenWork")||"null");
+        if(String(handoff?.work_id||"")===requestedWorkId){
+          PENDING_VAULT_OPEN=handoff;
+          PENDING_VAULT_PROJECT=handoff.project||null;
+        }
+      }catch(_){}
+    }
+    const CACHED_VAULT_STATE_PROMISE=PENDING_VAULT_OPEN
+      ? loadCachedVaultState(requestedWorkId)
+      : Promise.resolve(null);
 
     /* Vault work retains its original publishing route as well as its Canvas. */
     let CANVAS_MODE=(PAGE_PARAMS.get("mode")||PENDING_VAULT_PROJECT?.mode||"").toLowerCase();
@@ -3656,17 +3666,24 @@ document
         return;
       }
 
-      const trustedVaultOpening=IS_VAULT_OPEN||IS_EDITOR_REVIEW;
-      const schEventHandoff=
-  Boolean(activeSchPublishingToken()) &&
-  isDatedWorkflow() &&
-  Boolean(readEventHandoff()) &&
-  datedSource()==="host";
+      const reviewHandoff=IS_EDITOR_REVIEW &&
+        Boolean(noticeAdminToken()||getAuthToken()) &&
+        sessionStorage.getItem("sanctuaryEditorReviewWork")===REVIEW_WORK_ID &&
+        PENDING_VAULT_OPEN?.work_id===REVIEW_WORK_ID &&
+        PENDING_VAULT_OPEN?.status==="submitted";
+      if(IS_EDITOR_REVIEW&&!reviewHandoff){
+        window.location.replace("editor-desk.html");
+        return false;
+      }
 
-if(!(PAGE_PARAMS.get("admin")==="1" && noticeAdminToken())&&!schEventHandoff&&(!hasStudioSession()||(!trustedVaultOpening&&!authorisedForMode()))){
-  window.location.replace("your-design-studio.html");
-  return;
-}
+      const schEventHandoff=Boolean(activeSchPublishingToken()) &&
+        isDatedWorkflow() && Boolean(readEventHandoff()) && datedSource()==="host";
+      const adminOpening=PAGE_PARAMS.get("admin")==="1" && noticeAdminToken();
+      if(!reviewHandoff&&!adminOpening&&!schEventHandoff&&
+         (!hasStudioSession()||(!IS_VAULT_OPEN&&!authorisedForMode()))){
+        window.location.replace("your-design-studio.html");
+        return false;
+      }
 
       if(EDIT_PUBLICATION_ID){
         const token=window.SanctuaryContentAccess?.token();if(!token)throw new Error("Content management authority is required.");
@@ -3720,7 +3737,7 @@ if(!(PAGE_PARAMS.get("admin")==="1" && noticeAdminToken())&&!schEventHandoff&&(!
     });
 
     (async()=>{
-    await initialiseCanvasPage();
+    if(await initialiseCanvasPage()===false)return;
 
     
     // A normal Studio opening starts a new Vault item.

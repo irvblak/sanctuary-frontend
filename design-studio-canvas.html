@@ -2333,10 +2333,14 @@
 
       const pageClones=pages().map((page,pageIndex)=>{
         const clone=page.cloneNode(true);
-        const headingSelector=".canvas-item .item-content :is(h1,h2,h3)";
-        const sourceHeadings=page.querySelectorAll(headingSelector);
-        clone.querySelectorAll(headingSelector).forEach((heading,index)=>{
-          heading.style.fontSize=getComputedStyle(sourceHeadings[index]).fontSize;
+        const textSelector=".canvas-item .item-content, .canvas-item .item-content *";
+        const sourceElements=page.querySelectorAll(textSelector);
+        clone.querySelectorAll(textSelector).forEach((element,index)=>{
+          const source=sourceElements[index];
+          if(!Array.from(source.childNodes).some(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim()))return;
+          const {fontSize,fontWeight}=getComputedStyle(source);
+          element.style.fontSize=fontSize;
+          element.style.fontWeight=fontWeight;
         });
         clone.hidden=false;
         clone.removeAttribute("hidden");

@@ -1481,7 +1481,7 @@ bookingDetailsBox.classList.remove("hidden");
       hsopBtnBottom.href = `host-state-of-play.html?event_id=${encodeURIComponent(EVENT_ID)}`;
 
       try{
-        const data = await getJson(`${BACKEND_URL}/api/events/${encodeURIComponent(EVENT_ID)}`);
+        const data = await getJson(`${BACKEND_URL}/api/events/${encodeURIComponent(EVENT_ID)}`, {cache:"no-store"});
         const notice = data.event || data || {};
 
         renderTitle(notice);

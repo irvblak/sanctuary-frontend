@@ -704,7 +704,7 @@
       showInfo("Loading events…");
 
       try{
-        const data = await getJson(`${BACKEND_URL}/api/events?view=list`);
+        const data = await getJson(`${BACKEND_URL}/api/events?view=list`, {cache:"no-store"});
         EVENTS = Array.isArray(data.events) ? data.events : [];
 
         const totalCount = EVENTS.filter(ev => !!eventStartDate(ev)).length;

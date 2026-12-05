@@ -34,6 +34,11 @@ const token=()=>sessionStorage.getItem("ydsAuthToken")||"";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const label=s=>({wip:"Work in Progress",completed:"Completed",submitted:"Submitted",returned:"Returned for Reworking",published:"Published"})[String(s||"").toLowerCase()]||s||"Work in Progress";
 const date=v=>{if(!v)return"";let d=new Date(v);return isNaN(d)?String(v):d.toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})};
+const eventDate=v=>{
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return "";
+  const d=new Date(v+"T00:00:00Z");
+  return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+};
 async function openWork(id){
   try{
     let r=await fetch(`${API}/api/vault/${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${token()}`}});
@@ -138,7 +143,8 @@ function render(items){
   items.forEach(i=>{
     let locked=i.locked===true,a=document.createElement("article"),actionLabel=String(i.status||"").toLowerCase()==="published"?"Edit Published Work":"Continue Working";
     a.className="work";
-    a.innerHTML=`<div class="work-head"><div><h3>${esc(i.title||"Untitled work")}</h3><div class="meta">${esc(i.hat||i.work_type||"Studio work")}${i.updated_at?" · Last saved "+esc(date(i.updated_at)):""}</div></div><span class="badge">${esc(label(i.status))}</span></div>${i.editor_note?`<div class="note"><strong>Editor/Curator note:</strong> ${esc(i.editor_note)}</div>`:""}<div class="actions">${locked?`<button class="btn secondary" disabled>${esc(label(i.status))} — locked</button>`:`<button class="btn continue" data-id="${esc(i.work_id)}">${actionLabel}</button>`} <button class="btn danger delete" data-id="${esc(i.work_id)}" data-title="${esc(i.title||"Untitled work")}">Delete</button></div>`;
+    const scheduled=eventDate(i.event_date);
+    a.innerHTML=`<div class="work-head"><div><h3>${esc(i.title||"Untitled work")}</h3><div class="meta">${esc(i.hat||i.work_type||"Studio work")}${scheduled?" · Event date "+esc(scheduled):""}${i.updated_at?" · Last saved "+esc(date(i.updated_at)):""}</div></div><span class="badge">${esc(label(i.status))}</span></div>${i.editor_note?`<div class="note"><strong>Editor/Curator note:</strong> ${esc(i.editor_note)}</div>`:""}<div class="actions">${locked?`<button class="btn secondary" disabled>${esc(label(i.status))} — locked</button>`:`<button class="btn continue" data-id="${esc(i.work_id)}">${actionLabel}</button>`} <button class="btn danger delete" data-id="${esc(i.work_id)}" data-title="${esc(i.title||"Untitled work")}">Delete</button></div>`;
     list.appendChild(a);
   });
   list.querySelectorAll(".continue").forEach(b=>b.onclick=()=>openWork(b.dataset.id));

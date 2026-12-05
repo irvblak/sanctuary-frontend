@@ -2908,7 +2908,7 @@ async function publishDatedCanvas(){
   const basePayload={...(handoff.event_payload||{})};
   Object.assign(basePayload,{
     status:"published",workflow_status:"published",notice_published:true,yds_notice_pending:false,
-    notice_title:clean(handoff.title||basePayload.title||firstUsefulText()||"Notice"),
+    title:clean(workNameInput?.value||basePayload.title||handoff.title||firstUsefulText()||"Notice"),
     notice_summary:"",
     source:handoff.source||basePayload.source||"host",
     producer_role:handoff.producer_role||basePayload.producer_role||basePayload.source,
@@ -2921,6 +2921,7 @@ async function publishDatedCanvas(){
     canvas_data:publicationCanvasData()
   });
 
+  basePayload.notice_title=basePayload.title;
   const originalDate=clean(basePayload.event_date||handoff.event_date||"");
   const dates=[originalDate,...additionalPublishDates()].filter(Boolean);
   if(!dates.length){alert("Please return to the Event facts and enter an Event date.");return;}
@@ -2949,6 +2950,9 @@ async function publishDatedCanvas(){
     const eventId=publishedIds[0]||existingId;
     if(eventId)sessionStorage.setItem("sanctuaryCurrentEventId",eventId);
     handoff.workflow_status="published";handoff.event_id=eventId;
+    handoff.title=basePayload.title;
+    handoff.event_date=originalDate;
+    handoff.event_payload={...handoff.event_payload,title:basePayload.title,event_date:originalDate,event_id:eventId};
     sessionStorage.setItem("sanctuaryEventCanvasHandoff",JSON.stringify(handoff));
 
     let vaultWarning="";

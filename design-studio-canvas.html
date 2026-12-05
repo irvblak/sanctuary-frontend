@@ -2333,6 +2333,11 @@
 
       const pageClones=pages().map((page,pageIndex)=>{
         const clone=page.cloneNode(true);
+        const headingSelector=".canvas-item .item-content :is(h1,h2,h3)";
+        const sourceHeadings=page.querySelectorAll(headingSelector);
+        clone.querySelectorAll(headingSelector).forEach((heading,index)=>{
+          heading.style.fontSize=getComputedStyle(sourceHeadings[index]).fontSize;
+        });
         clone.hidden=false;
         clone.removeAttribute("hidden");
         clone.querySelectorAll(".selected,.drawing-edit").forEach(el=>{

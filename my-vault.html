@@ -39,13 +39,18 @@ const eventDate=v=>{
   const d=new Date(v+"T00:00:00Z");
   return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 };
-async function openWork(id){
+async function openWork(id,useSuggestions=false){
   try{
     let r=await fetch(`${API}/api/vault/${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${token()}`}});
     let d=await r.json().catch(()=>({}));
     if(!r.ok||d.success===false)throw Error(d.message||`Could not open work (${r.status})`);
 
     const item=d.item||{};
+    if(useSuggestions){
+      if(!item.suggestion_state)throw Error("The suggested copy is no longer available.");
+      item.project={...(item.project||{}),state:item.suggestion_state};
+    }
+    delete item.suggestion_state;
     if(requestedEvent){
       const eventResponse=await fetch(`${API}/api/events/${encodeURIComponent(requestedEvent)}`);
       const eventData=await eventResponse.json().catch(()=>({}));
@@ -85,7 +90,7 @@ async function openWork(id){
       String(item.status||"").toLowerCase()==="published" &&
       (project.publicationType==="dated" || Boolean(eventId));
 
-    const staged=await SanctuaryVaultCanvasHandoff.stage(id,item);
+    const staged=await SanctuaryVaultCanvasHandoff.stage(useSuggestions?id+":suggested":id,item);
     sessionStorage.setItem("sanctuaryCurrentVaultWorkId",id);
 
     if(isPublishedDatedWork && eventId){
@@ -108,7 +113,7 @@ async function openWork(id){
     }
 
     const eventQuery=requestedEvent?`&event_id=${encodeURIComponent(requestedEvent)}`:"";
-    location.href=`design-studio-canvas.html?v=VAULT_ROUTE_1&vault=${encodeURIComponent(id)}${eventQuery}`;
+    location.href=`design-studio-canvas.html?v=VAULT_ROUTE_1&vault=${encodeURIComponent(id)}${eventQuery}${useSuggestions?"&suggested=1":""}`;
   }catch(e){
     alert(e.message||"This work could not be opened.");
   }
@@ -144,10 +149,11 @@ function render(items){
     let locked=i.locked===true,a=document.createElement("article"),actionLabel=String(i.status||"").toLowerCase()==="published"?"Edit Published Work":"Continue Working";
     a.className="work";
     const scheduled=eventDate(i.event_date);
-    a.innerHTML=`<div class="work-head"><div><h3>${esc(i.title||"Untitled work")}</h3><div class="meta">${esc(i.hat||i.work_type||"Studio work")}${scheduled?" · Event date "+esc(scheduled):""}${i.updated_at?" · Last saved "+esc(date(i.updated_at)):""}</div></div><span class="badge">${esc(label(i.status))}</span></div>${i.editor_note?`<div class="note"><strong>Editor/Curator note:</strong> ${esc(i.editor_note)}</div>`:""}<div class="actions">${locked?`<button class="btn secondary" disabled>${esc(label(i.status))} — locked</button>`:`<button class="btn continue" data-id="${esc(i.work_id)}">${actionLabel}</button>`} <button class="btn danger delete" data-id="${esc(i.work_id)}" data-title="${esc(i.title||"Untitled work")}">Delete</button></div>`;
+    a.innerHTML=`<div class="work-head"><div><h3>${esc(i.title||"Untitled work")}</h3><div class="meta">${esc(i.hat||i.work_type||"Studio work")}${scheduled?" · Event date "+esc(scheduled):""}${i.updated_at?" · Last saved "+esc(date(i.updated_at)):""}</div></div><span class="badge">${esc(label(i.status))}</span></div>${i.editor_note?`<div class="note"><strong>Editor/Curator note:</strong> ${esc(i.editor_note)}</div>`:""}<div class="actions">${locked?`<button class="btn secondary" disabled>${esc(label(i.status))} — locked</button>`:`<button class="btn continue" data-id="${esc(i.work_id)}">${actionLabel}</button>`} ${i.status==="returned"&&i.has_suggestions?`<button class="btn secondary open-suggestions" data-id="${esc(i.work_id)}">Open Suggested Copy</button>`:""} <button class="btn danger delete" data-id="${esc(i.work_id)}" data-title="${esc(i.title||"Untitled work")}">Delete</button></div>`;
     list.appendChild(a);
   });
   list.querySelectorAll(".continue").forEach(b=>b.onclick=()=>openWork(b.dataset.id));
+  list.querySelectorAll(".open-suggestions").forEach(b=>b.onclick=()=>openWork(b.dataset.id,true));
   list.querySelectorAll(".delete").forEach(b=>b.onclick=()=>deleteWork(b.dataset.id,b.dataset.title));
 }
 deleteAllBtn.addEventListener("click",deleteAll);

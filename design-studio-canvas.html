@@ -621,6 +621,7 @@
           <button class="btn secondary" id="backFromCanvasBtn" type="button">← Studio</button>
           <button class="btn secondary" id="myVaultBtn" type="button">Save Options</button>
           <button class="btn secondary" id="submitCanvasBtn" type="button">Artists &amp; Writers: Submit for Publication</button>
+          <button class="btn" id="sendSuggestionsBtn" type="button" hidden>Return with Suggestions</button>
           <button class="btn" id="publishCanvasBtn" type="button">Publish</button>
           <button class="btn secondary" id="repeatDatesBtn" type="button" hidden>Add another date</button>
           <button class="btn secondary" id="canvasToolsBtn" type="button">Release Tools to enlarge Canvas</button><button class="btn secondary" id="resetPalettes" type="button">Return Tools</button><button class="btn secondary" id="studioGuideBtn" type="button">Guide</button><button class="btn secondary" id="returnCanvasToolsBtn" type="button" hidden>Bring tools back</button><button class="btn secondary" id="fullscreenCanvasBtn" type="button">Full screen canvas</button>
@@ -959,6 +960,8 @@
     const IS_FUN_MODE=Boolean(FUN_MODE);
     const IS_VAULT_OPEN=Boolean(VAULT_WORK_ID);
     const IS_EDITOR_REVIEW=Boolean(REVIEW_WORK_ID);
+    const IS_SUGGESTING=IS_EDITOR_REVIEW&&PAGE_PARAMS.get("suggest")==="1";
+    const IS_SUGGESTED_COPY=IS_VAULT_OPEN&&PAGE_PARAMS.get("suggested")==="1";
     const requestedWorkId=REVIEW_WORK_ID||VAULT_WORK_ID;
 
     let PENDING_VAULT_OPEN=null;
@@ -973,7 +976,7 @@
       }catch(_){}
     }
     const CACHED_VAULT_STATE_PROMISE=PENDING_VAULT_OPEN
-      ? loadCachedVaultState(requestedWorkId)
+      ? loadCachedVaultState(IS_SUGGESTED_COPY?requestedWorkId+":suggested":requestedWorkId)
       : Promise.resolve(null);
 
     /* Vault work retains its original publishing route as well as its Canvas. */
@@ -1414,6 +1417,64 @@
       if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const project=JSON.parse(String(reader.result||""));if(project?.format!=="sanctuary-yds"||!project?.state)throw new Error("Not a Sanctuary Design Studio project.");if(!confirm("Open this saved Organiser work? Any unsaved Canvas changes will be replaced."))return;undoStack=[];redoStack=[];restoreState(JSON.stringify(project.state));updateUndoRedo();if(!IS_FUN_MODE&&(project.origin==="just-for-fun"||project.editorialRequired===true)){sessionStorage.setItem("sanctuaryImportedEditorialRequired","true");alert("Saved work opened. Because it was created outside an authenticated publishing role, it will be treated as a new Writer/Artist creation and will require editorial approval before publication.");}else{alert("Saved Organiser work opened.");}}catch(err){console.error(err);alert("This saved file could not be opened as Organiser work.");}finally{importCanvasFileInput.value="";}};reader.readAsText(file);
     }
     function pushUndo(){if(!creativePages.children.length)return;const s=snapshotState();if(undoStack[undoStack.length-1]!==s)undoStack.push(s);if(undoStack.length>40)undoStack.shift();redoStack=[];updateUndoRedo()}
+    function safeReviewState(state){
+      // Parse in an inert template before inserting another person's artwork.
+      const template=document.createElement("template");
+      template.innerHTML=state.html;
+      const tags=new Set("DIV SECTION ARTICLE P BR SPAN B STRONG I EM U S STRIKE FONT H1 H2 H3 H4 H5 H6 UL OL LI BLOCKQUOTE PRE CODE SUB SUP HR IMG CANVAS TABLE TBODY THEAD TFOOT TR TD TH".split(" "));
+      const plainAttributes=new Set("class title alt width height hidden align color face size colspan rowspan".split(" "));
+      const raster=/^data:image\/(?:png|jpe?g|gif|webp|bmp);base64,[a-z0-9+/=\s]+$/i;
+      for(const element of template.content.querySelectorAll("*")){
+        if(!tags.has(element.tagName)){
+          if(["SCRIPT","STYLE","IFRAME","OBJECT","EMBED","SVG","MATH","TEMPLATE"].includes(element.tagName)){
+            element.remove();
+          }else{
+            element.replaceWith(...element.childNodes);
+          }
+          continue;
+        }
+        for(const attr of [...element.attributes]){
+          if(plainAttributes.has(attr.name))continue;
+          if(attr.name==="src"&&element.tagName==="IMG"&&raster.test(attr.value))continue;
+          if(attr.name==="data-drawing-data"&&raster.test(attr.value))continue;
+          if(attr.name.startsWith("data-")&&attr.name!=="data-drawing-data")continue;
+          if(attr.name==="style"&&!/url\s*\(|image-set\s*\(|\\|@/i.test(attr.value))continue;
+          element.removeAttribute(attr.name);
+        }
+      }
+      return {...state,html:template.innerHTML};
+    }
+
+    function restoreOpenedVaultState(state){
+      restoreState(JSON.stringify(IS_SUGGESTED_COPY||IS_SUGGESTING?safeReviewState(state):state));
+    }
+
+    async function returnWithSuggestions(){
+      const button=document.getElementById("sendSuggestionsBtn");
+      const note=prompt("Add a short note to explain your suggested edits:");
+      if(!note?.trim())return;
+      button.disabled=true;
+      try{
+        finishDrawingEdit();
+        const token=noticeAdminToken()||getAuthToken();
+        const response=await fetch(API_BASE+"/api/editor/vault/"+encodeURIComponent(REVIEW_WORK_ID)+"/return",{
+          method:"POST",
+          headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+          body:JSON.stringify({note:note.trim(),version:PENDING_VAULT_OPEN.version,
+            suggestion_state:safeReviewState(JSON.parse(snapshotState()))})
+        });
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||data.success!==true)throw new Error(data.message||"The suggested copy could not be returned.");
+        sessionStorage.removeItem("sanctuaryEditorReviewWork");
+        sessionStorage.removeItem("sanctuaryVaultOpenWork");
+        location.href="editor-desk.html";
+      }catch(error){
+        alert(error.message||"The suggested copy could not be returned.");
+        button.disabled=false;
+      }
+    }
+    document.getElementById("sendSuggestionsBtn").addEventListener("click",returnWithSuggestions);
+
     function restoreState(raw){
       finishDrawingEdit();const state=JSON.parse(raw);creativePages.innerHTML=state.html;currentPageIndex=clamp(state.currentPageIndex||0,0,Math.max(0,pages().length-1));orientationSelect.value=state.orientation||"portrait";pageNumbersCheck.checked=!!state.pageNumbers;numberFirstPageCheck.checked=state.numberFirst!==false;pageNumberPosition.value=state.numberPosition||"center";zCounter=state.zCounter||20;if(workNameInput)workNameInput.value=state.workName||"";PUBLICATION_TERTIARY=state.tertiaryCategory||PUBLICATION_TERTIARY;PUBLICATION_CLASSROOM=state.classroom||PUBLICATION_CLASSROOM;PUBLICATION_LEARNING_TYPE=state.learningType||PUBLICATION_LEARNING_TYPE;PUBLICATION_LEARNING_STREAM=state.learningStream||PUBLICATION_LEARNING_STREAM;updatePlacementButtons();rebindCanvas();applyOrientation();renderPageTabs();showCurrentPage();updatePageNumbers();requestAnimationFrame(()=>containCurrentPage());selectItem(null)
     }
@@ -3756,12 +3817,12 @@ document
           sessionStorage.setItem("sanctuaryEventCanvasHandoff",JSON.stringify(project.datedHandoff));
         }
         if(project?.format==="sanctuary-yds"&&project?.state){
-          restoreState(JSON.stringify(project.state));
+          restoreOpenedVaultState(project.state);
           if(vaultOpen.work_id)sessionStorage.setItem("sanctuaryCurrentVaultWorkId",vaultOpen.work_id);
         }else if(project?.format==="sanctuary-yds"&&vaultOpen.work_id){
           sessionStorage.setItem("sanctuaryCurrentVaultWorkId",vaultOpen.work_id);
           const state=await CACHED_VAULT_STATE_PROMISE;
-          if(state)restoreState(JSON.stringify(state));
+          if(state)restoreOpenedVaultState(state);
           else{
             modeIntro.textContent="This saved canvas could not be opened. Return to your Vault or review desk and open it again.";
             document.getElementById("creativeWorkspace")?.setAttribute("inert","");
@@ -3772,12 +3833,18 @@ document
     }catch(err){console.error("Vault work could not be restored",err);}
 
 
-    if(IS_EDITOR_REVIEW){
+    if(IS_SUGGESTING){
+      modeIntro.textContent="Suggested edits — make changes to this copy, then return it with a note.";
+      document.getElementById("sendSuggestionsBtn").hidden=false;
+      document.getElementById("myVaultBtn").disabled=true;
+    }else if(IS_EDITOR_REVIEW){
       document.body.classList.add("editor-review");
       modeIntro.textContent="Review copy — submitted work is locked. Return to the Editor’s Desk to approve it or return it for reworking.";
       document.querySelectorAll("#creativePages [contenteditable]").forEach(el=>el.removeAttribute("contenteditable"));
       const vaultButton=document.getElementById("myVaultBtn");
       if(vaultButton) vaultButton.disabled=true;
+    }else if(IS_SUGGESTED_COPY){
+      modeIntro.textContent="Suggested copy — saving or submitting it will replace your editable Vault copy.";
     }
 
     updatePlacementButtons();

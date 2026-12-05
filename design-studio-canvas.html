@@ -2337,8 +2337,10 @@
         const sourceElements=page.querySelectorAll(textSelector);
         clone.querySelectorAll(textSelector).forEach((element,index)=>{
           const source=sourceElements[index];
+          if(!source.textContent.trim())return;
+          const {fontSize,fontWeight,textAlign}=getComputedStyle(source);
+          element.style.textAlign=textAlign;
           if(!Array.from(source.childNodes).some(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim()))return;
-          const {fontSize,fontWeight}=getComputedStyle(source);
           element.style.fontSize=fontSize;
           element.style.fontWeight=fontWeight;
         });
